@@ -17,8 +17,10 @@ from PIL import Image
 
 if __package__:
     from .figure_routes import load_profile, preflight
+    from .prepare_figure import prepare
 else:
     from figure_routes import load_profile, preflight
+    from prepare_figure import prepare
 
 
 def rejection(error):
@@ -91,32 +93,29 @@ def digest(data):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--profiles", required=True, nargs="+", help="Only profiles approved for this payload")
-    ap.add_argument("--model", required=True)
-    ap.add_argument("--prompt", type=Path, required=True, help="UTF-8 file")
-    ap.add_argument("--image", type=Path, action="append", default=[], help="Repeat in input order")
-    ap.add_argument("--size", default="1536x1024")
-    ap.add_argument("--quality", default="high")
+    ap.add_argument("--packet", type=Path, required=True, help="Reviewed ordered_inputs.json")
+    ap.add_argument("--approved-review", help="Review ID, only after the user's second confirmation")
     ap.add_argument("--output", type=Path, required=True)
-    ap.add_argument("--execute", action="store_true", help="Submit billable requests")
+    ap.add_argument("--execute", action="store_true", help="Submit a billable image request")
     args = ap.parse_args()
     out = args.output
     log = out.with_suffix(".attempts.jsonl")
     if out.suffix.lower() != ".png" or out.exists() or log.exists():
         ap.error("Use a fresh PNG path. Reconcile all earlier attempts first.")
-    prompt = args.prompt.read_text(encoding="utf-8-sig")
-    if not prompt.strip():
-        ap.error("The prompt is empty.")
-    inputs = [(path.name, path.read_bytes()) for path in args.image]
-    for _, raw in inputs:
-        with Image.open(io.BytesIO(raw), formats=["PNG", "JPEG", "WEBP"]) as ref:
-            ref.verify()
-    refs = [digest(raw) for _, raw in inputs]
-    params = dict(model=args.model, prompt=prompt, size=args.size,
-                  quality=args.quality, output_format="png", n=1)
-    operation = "images.edit" if refs else "images.generate"
-    report = preflight(args.profiles, [args.model])
-    names = report["candidates"][args.model]
+    if args.execute and not args.approved_review:
+        ap.error("Show the actual references and assets and wait for the second confirmation")
+    try:
+        plan, proof, prompt, inputs, _ = prepare(args.packet)
+    except (OSError, ValueError) as exc:
+        ap.error(str(exc))
+    if args.approved_review and args.approved_review != proof["review_id"]:
+        ap.error("Review ID mismatch. Show the updated inputs and obtain confirmation again")
+    refs = [digest(data) for _, data in inputs]
+    params = dict(model=plan["model"], prompt=prompt, size=plan["size"],
+                  quality=plan["quality"], output_format="png", n=1)
+    operation = "images.edit" if inputs else "images.generate"
+    report = preflight(plan["profiles"], [plan["model"]])
+    names = report["candidates"][plan["model"]]
     print(json.dumps(dict(operation=operation, execute=args.execute, **report)))
     if not names or not args.execute:
         return 0 if names else 1
@@ -124,12 +123,13 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     with log.open("x", encoding="utf-8") as stream:
         def record(**fields):
-            row = dict(utc=datetime.now(timezone.utc).isoformat(), model=args.model,
+            row = dict(utc=datetime.now(timezone.utc).isoformat(), model=plan["model"],
                        operation=operation, **fields)
             print(json.dumps(row), file=stream, flush=True)
             print(json.dumps(row))
         record(status="prepared", prompt_sha256=digest(prompt.encode()),
-               ordered_image_sha256=refs, profiles=names, quality=args.quality, size=args.size)
+               ordered_image_sha256=refs, profiles=names, quality=plan["quality"], size=plan["size"],
+               preparation=proof)
         data = first_success(names, lambda name: request(name, params, inputs), record)
         if data is None:
             return 1

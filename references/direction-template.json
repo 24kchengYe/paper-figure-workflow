@@ -1,0 +1,17 @@
+{
+  "figure_id": "street-temperature-v1",
+  "family": "分面折线图",
+  "goal": "对比各站点同一周内的逐时温度变化，供论文双栏阅读。",
+  "evidence": "站点表和逐时原始记录。按真实站点 ID 对齐，缺测留空。",
+  "reference_plan": "按站点分面、共享时间与温度刻度的论文图。补充缺测断点的清晰实例。",
+  "asset_plan": "准备带单位的轴、站点标签、缺测断线样例和配色表。",
+  "enough_when": "每个站点、单位、时段和缺测规则均可核对，有可以复用的轴和断点样例。",
+  "profiles": [
+    "personal",
+    "personal2",
+    "personal3"
+  ],
+  "model": "gpt-image-2.6-sunburst",
+  "size": "1536x1024",
+  "quality": "high"
+}

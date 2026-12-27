@@ -10,6 +10,13 @@ Use this template beside a figure when the work must be reproducible or handed o
 - intended reader and delivery size
 - requested output formats
 
+## User decisions
+
+- Direction review · scope, direction ID, user decision and time
+- Actual input review · preview path, review ID, user's response, approved uploads and output scope
+- Any explicit delegation, unresolved issue or later change to a reviewed file
+- API model, operation, selected profile name, result and receipt location without secrets
+
 ## Claim and evidence map
 
 | Claim or relation | Source location | Figure object | Status |
@@ -69,4 +76,3 @@ Store `ordered_inputs.json` with order, role, borrow, exclude, and SHA-256 for e
 - prompt or run command
 - unresolved items
 - visual inspection status
-

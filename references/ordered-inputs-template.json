@@ -1,24 +1,39 @@
 {
-  "figure_id": "FIGURE_ID",
-  "version": "v1",
+  "direction": "direction.json",
+  "direction_approval": "替换为用户确认过的 direction_id",
+  "brief": "figure_brief.md",
+  "prompt": "prompt_v1.txt",
+  "coverage": "共享轴布局由 R1 支撑。A1 验证轴单位和缺测断点。简报记录逐时数据、时区和有效时段。",
+  "blocking_gaps": [],
+  "optional_notes": "两个站点的颜色也可按用户要求替换。",
   "inputs": [
     {
       "order": 1,
-      "id": "REF_LAYOUT_01",
-      "path": "path/to/cropped_reference.png",
+      "id": "R1",
+      "path": "references/shared_axes.png",
       "role": "structure",
-      "borrow": "parallel two-column layout and scorecard placement",
-      "exclude": "all source labels, numbers, and arrows that are not in the new method",
-      "sha256": ""
+      "source": "填写论文版本、图号和实际提取位置",
+      "borrow": "各站点共用时间轴和等距面板",
+      "exclude": "标题、站名、具体温度值及折线形状"
     },
     {
       "order": 2,
-      "id": "ASSET_TRAJECTORY_01",
-      "path": "path/to/asset_board_crop.png",
+      "id": "A1",
+      "path": "assets/axis_break.png",
       "role": "asset",
-      "borrow": "trajectory strip icon language",
-      "exclude": "source-specific wording and unsupported claims",
-      "sha256": ""
+      "source": "填写本地分面样式样例的来源或生成脚本",
+      "borrow": "温度单位标签、缺测处断线的呈现方式",
+      "exclude": "示例数据、示例点位及缺测日期"
+    },
+    {
+      "order": null,
+      "id": "A2",
+      "path": "assets/axis_checks.py",
+      "role": "asset",
+      "source": "填写可复查的项目代码位置",
+      "borrow": "多面板统一坐标与缺测检查方法",
+      "exclude": "样例取值、单位换算常量",
+      "local_use": "本地逐站核对坐标轴和缺失值，不发送代码。"
     }
   ]
 }

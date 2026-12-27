@@ -20,7 +20,8 @@ Keep `figure_brief.md`, `ordered_inputs.json`, and `prompt_vN.txt` together. The
    - typography and language
    - forbidden decoration
 
-3. **Topology**
+3. **Structure by figure family**
+   - use only applicable fields. For classification specify grouping and levels. For plots specify value-to-mark mapping, units, denominators, scales and annotation coordinates. For maps specify extent, alignment, layers and legend. For processes include
    - reading direction
    - panels and their order
    - each node label
@@ -38,7 +39,7 @@ Keep `figure_brief.md`, `ordered_inputs.json`, and `prompt_vN.txt` together. The
    - clipping, watermark, shadow, gradient, and stray text
 
 6. **Post-processing**
-   - which elements will be replaced or checked in the editable source
+   - which elements need verification or a separate optional precision repair
    - output filenames and formats
 
 ## Reference roles
@@ -47,11 +48,10 @@ Use explicit role labels in the prompt and input manifest.
 
 - `structure` controls topology or panel arrangement
 - `style` controls palette, line weight, spacing, and typography
-- `asset` supplies a reusable icon, card, or diagram object
+- `asset` supplies a task-specific object, plot component, sample or local validation rule
 - `content` supplies exact wording or formulas
-- `do-not-copy` marks a visual or semantic feature that must remain excluded
+- put prohibited transfers in each item’s `exclude` field. Do not attach rejected files
 
 ## Prompt hygiene
 
 Use short labels and explicit endpoints. Do not hide a topology correction inside a style adjective. Do not paste a historical prompt unless every node and edge has been revalidated against the new source. State when a reference image affects style only.
-

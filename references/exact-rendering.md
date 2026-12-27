@@ -2,6 +2,10 @@
 
 Use this optional pass for requested editing or localized precision repairs. Preserve the audited generated composition as the default main image. Deliver a replacement layout only with the user’s approval.
 
+## Measured data
+
+For quantitative and spatial figures, establish the verified data layer before composition. Check the API image against that layer. An unverified visual draft cannot be delivered as measured evidence. Respect explicit instructions for code-based plots. Do not silently replace the requested main image.
+
 ## Hybrid rule
 
 The image model supplies visual exploration, composition, and reusable icon language. SVG/HTML/CSS, LaTeX, Mermaid, or Python supplies exact text, formulas, arrowheads, matrices, axes, and final coordinates. Preserve the generated draft as a raw artifact and render the exact version as a separate output.

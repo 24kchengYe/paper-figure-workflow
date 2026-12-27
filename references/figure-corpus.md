@@ -18,7 +18,7 @@ For each candidate record
 | embedded_figure_path | figure object extracted directly from the PDF, when available |
 | crop_path | verified tight figure crop used only when original and embedded extraction are unavailable |
 | extraction_level | `original_source` / `pdf_embedded` / `tight_crop` / `page_only` |
-| class | pipeline / comparison / trajectory / rubric / matrix / evidence / scorecard / asset / style |
+| class | family and subtype, including hierarchy, quantitative encodings and spatial views |
 | borrow | structure or visual property to reuse |
 | exclude | relationship or content that must not transfer |
 | provenance | source and license note |
@@ -36,14 +36,9 @@ A page render helps locate and audit a figure. The preferred image input is the 
 
 ## Shortlist rules
 
-Use three to eight structural references. Combine them by role rather than by paper count
+After the first confirmation, screen by [figure family](figure-family-prompts.md). Record the exact needs each candidate meets. Expand the search when a key encoding or relationship is missing. Stop when the requirements are covered and more examples only repeat a design. There is no fixed count. An original figure and its crop are one design.
 
-- one or two layout references
-- one or two topology references
-- one or two domain-specific object references
-- one scorecard, matrix, or typography reference when needed
-
-Add four to twelve task assets. Each asset needs a role and an explicit `borrow` and `exclude` note. Do not send the full corpus to the image model.
+Keep distinct, verified assets separate from the reference figures. For statistics, index mark type, axes, scale, population, denominator, interval definition, panel links and annotations where applicable. Link reusable components or code. For maps, index spatial unit, extent and alignment. Label unverified page tags as leads. Use the [review procedure](preparation.md) before submission.
 
 ## Local helper
 

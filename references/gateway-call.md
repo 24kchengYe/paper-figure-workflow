@@ -16,19 +16,15 @@ This only issues GET /models. Use the requested exact model ID. The command repo
 - Named custom profiles explicitly use `FIGURE_<NAME>_API_KEY` and `FIGURE_<NAME>_BASE_URL`. Keep these settings outside the repository. Do not emit keys, environment dumps, endpoint URLs, authorization headers, signed URLs, base64 or raw errors.
 - Compare current **API** credit from the provider's own billing source only when authorized and available. Client subscriptions are separate. Optionally supply recent, comparable USD amounts via private `FIGURE_<NAME>_CREDIT_USD` values. The helper ranks positive balances highest first, preserves caller order for ties and unknowns, and skips known zero balances. Unknown credit stays unknown. Do not infer funds from model listings or double-count keys sharing a pool. Put healthier, lower-cost routes first among otherwise equal profiles.
 
-## 2. Freeze one image request
+## 2. Use the reviewed packet
 
-First exclude any routes that cannot handle the actual operation or the allowed data. Replace the example filenames with the prepared local files. Include repeated `--image` arguments in the exact manifest order for edits. Omit all of them for text-to-image generation. Model changes require a separate decision. The same model, prompt and images are kept across eligible attempts.
+For a new figure, follow [the two user reviews](preparation.md). The first decision authorizes the direction. The second covers the actual images and prompt. The assistant records the replies and handles the IDs. Use `scripts/prepare_figure.py` for both offline preparation steps. For live requests use only `scripts/generate_figure.py --packet ordered_inputs.json --approved-review REVIEW_ID --output draft_v01.png --execute` with a confirmed ID, authorized scope and a fresh output name. Without `--execute` the runner only validates the packet and checks catalogs. The old loose `--prompt` and `--image` command no longer submits requests.
 
-```powershell
-python scripts/generate_figure.py --profiles personal personal2 personal3 --model gpt-image-2.6-sunburst --prompt prompt.txt --image structure.png --image style.png --image assets.png --output draft_v01.png
-```
-
-By default this validates local inputs and checks catalogs without sending the prompt or images. For an authorized paid run append `--execute` to the same command. Use a fresh PNG path. Preserve the prompt, references and roles separately. A sibling `.attempts.jsonl` records hashes, ordered inputs, model, operation, attempts and outcome. The runner expects an inline PNG and disables SDK retries.
+The runner takes profiles and exact model, quality and size from the confirmed direction. Ordered images use the edit operation. Local-only files never become image attachments. With all materials kept local, the model receives only the approved prompt. The request keeps the same prompt and bytes across eligible attempts. Preserve the sibling `.attempts.jsonl` for input hashes, timing, route and status. Expect one inline PNG. Use the authorized API for the main figure and retain it as the default output.
 
 - Advance once per eligible profile after a clear authentication rejection, depleted quota, explicit rate limit or unsupported model/operation. Stop on first success. A user who wants a comparison can authorize separate runs.
 - Stop on content restrictions, permission uncertainty, bad input, timeout, connection loss, server errors or ambiguous responses. Do not use another account to bypass restrictions. Inspect the provider receipt and billing before considering a resubmission. If a provider uses URL delivery, use its authorized retrieval method for the existing result. Do not resubmit for a different response format.
-- If none works, report each sanitized outcome. Preserve the prompt and ordered inputs. Use an approved alternate renderer only within the user's scope. Keep any SVG/HTML companion separate from the audited generated main figure.
+- If none works, report each sanitized outcome. Preserve the prompt and ordered inputs. Report the blocker and wait for an explicit change of renderer. Never silently fall back to built-in image generation. Keep any SVG/HTML companion separate from the audited generated main figure.
 
 ## 3. Choose a judge
 

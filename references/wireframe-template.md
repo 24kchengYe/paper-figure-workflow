@@ -1,6 +1,6 @@
 # Figure brief and wireframe template
 
-Copy this template before choosing a renderer. Keep it short enough to audit.
+Use the applicable sections after confirming direction. A quantitative brief specifies scales, units, source, transformations and validation. A hierarchy specifies membership and levels. Reserve arrows for actual relationships.
 
 ## Figure identity
 
@@ -50,10 +50,10 @@ List every path that would make the figure scientifically misleading. Include ac
 
 ## Renderer choice
 
-- deterministic source
-- generated visual draft
-- hybrid source
-- reason for the choice
+- approved image API for the main generated figure, after [both reviews](preparation.md)
+- verified data or spatial layers where needed
+- optional companion source or explicitly requested alternate renderer
+- intended operation and delivery format
 
 ## Acceptance
 

@@ -1,11 +1,8 @@
 # paper-figure-workflow
 
-This is the default Codex skill for scientific figure generation. Use it first for paper diagrams, method and framework figures, workflow diagrams, conceptual research illustrations, and publication-ready scientific visuals.
+科研图默认使用已授权的图像 API。第一次先确认建库方向，第二次查看实际选图、素材和提示词。两次都由用户在对话中决定。助手处理版本校验。详见[操作步骤](references/preparation.md)和[按图型建库提示词](references/figure-family-prompts.md)。
 
-
-A reusable Codex skill for planning, generating, auditing, and revising publication-style scientific method figures.
-
-The default overview uses a generated airy layout with generic scientific-figure objects. Domain-specific paper references can guide visual language, while the final skill overview remains generic. Check labels, formulas and arrows against source evidence. The audited generated image is the default main figure. Keep editable repairs separate unless the user requests them as the main output.
+This skill prepares separate reference and asset libraries for each scientific figure. Confirm the direction before collection, then review actual materials before API generation. Preserve the audited generated main image and use SVG/HTML as an optional precision backup.
 
 ## Default overview
 
@@ -40,11 +37,12 @@ The main skill specification is [SKILL.md](SKILL.md).
 
 ```text
 research task
-  → domain figure corpus
-  → task-specific asset board
+  → user confirms direction and sufficiency criteria
+  → targeted references and reusable assets by figure family
   → source-locked content ledger
   → ordered references and prompt
-  → generated visual draft
+  → user reviews and confirms the actual inputs
+  → image API generation
   → visual audit and targeted repairs as needed
   → generated main figure + asset manifest + audit record
 ```
@@ -63,7 +61,7 @@ See [the gateway guide](references/gateway-call.md) for setup, read-only checks 
 python scripts/figure_routes.py --profiles personal personal2 personal3 --model gpt-image-2.6-sunburst
 ```
 
-The [image runner](scripts/generate_figure.py) defaults to a catalog check. An authorized run with `--execute` stops at the first successful PNG or an ambiguous submission. The judge uses one selected profile per batch.
+The [image runner](scripts/generate_figure.py) defaults to a catalog check. Live requests require a reviewed packet, the confirmed review ID and `--execute`. Old standalone prompt calls no longer submit. No automatic switch to a built-in image tool. The judge uses one selected profile per batch.
 
 ## Public-benchmark audit runner
 
