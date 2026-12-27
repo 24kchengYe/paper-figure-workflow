@@ -1,35 +1,105 @@
-# Visual audit checklist
+# Bench-aligned visual audit checklist
 
-Inspect the rendered image at the target delivery size and record evidence for each check.
+Inspect the rendered image at the target delivery size and record evidence for every check. Keep scores from different task families separate. A method diagram, a statistical chart, and a chart-to-code task do not share one automatic metric.
 
-## Semantic checks
+## Audit record header
 
-- The title matches the brief.
-- The main question can be answered from the image alone.
-- Every input, output, state, and comparison has the intended role.
-- Parallel alternatives do not read as sequential stages.
-- Selectors, updates, and optional paths stay inside their allowed branch.
-- Hidden, post-hoc, or evaluation-only information does not leak into an earlier stage.
-- No metric, result, citation, or causal claim was added without evidence.
+Record these fields before judging
 
-## Geometry and typography checks
+- `artifact_id`, `task_id`, benchmark family, and condition
+- source-locked ledger path and checksum
+- generated draft path and deterministic render path
+- delivery size, file format, model or renderer, and prompt/source version
+- judge type: deterministic check, VLM judge, human judge, or pairwise panel
+- whether the output was inspected at target size
 
-- Arrowheads point to the intended endpoint.
-- No edge crosses a node or silently terminates in whitespace.
-- Labels, formulas, units, and symbols are legible at target size.
-- Panels align and have consistent spacing.
-- White space separates unrelated regions.
-- No text, icon, line, or border is clipped.
-- Color has a semantic role and remains readable in grayscale when required.
+## 1. Content fidelity
 
-## Process checks
+Use the source ledger as the authority. Report both a numerator and denominator.
 
-- The source file and prompt correspond to the rendered version.
-- The ordered input list and asset hashes are recorded.
-- The output was visually inspected rather than inferred from source text.
-- Earlier drafts remain available.
-- Unresolved facts and assumptions are visible in the handoff note.
+- required label coverage = exact required labels present / required labels
+- formula and symbol accuracy = exact source-locked items correct / source-locked items shown
+- number, unit, dataset, title, legend, and caption accuracy
+- no invented metric, result, citation, dataset, formula, or causal claim
+- missing source items are omitted, marked `missing` or `needs_review`, or requested from the user
+
+For a generated draft, record unsupported-content flags even when the rest of the figure looks polished. For a deterministic render, verify the rendered text against the ledger after rasterization.
+
+## 2. Topology and structural relations
+
+List the required and forbidden relations before inspection.
+
+- required node coverage
+- required-edge precision, recall, and F1
+- arrow direction and endpoint accuracy
+- path or reachability checks when the task has information flow
+- parallel alternatives remain parallel
+- no forbidden feedback loop, branch merge, or hidden-stage leakage
+- selectors, updates, optional paths, and evaluation-only paths stay inside their allowed branch
+
+For charts without graph edges, record `not_applicable` and use the chart-structure checks in Section 6.
+
+## 3. Communication effectiveness
+
+Use the figure brief and a blind first reading.
+
+- a reader can identify the main question without the prompt
+- reading order is clear and matches the brief
+- hierarchy, grouping, panel titles, and comparison framing are clear
+- information density is manageable at delivery size
+- the visual explanation does not rely on hidden prose
+
+A human or VLM judge may rate this dimension on a fixed 1–5 scale. Keep the rubric text and judge version with the result.
+
+## 4. Visual design
+
+Judge the visual language independently of scientific correctness.
+
+- aesthetic quality and visual expressiveness
+- professional polish and consistency of repeated icons
+- panel alignment, spacing, whitespace, contrast, and color semantics
+- typography hierarchy and legibility at target size
+- grayscale or accessibility check when required
+
+Do not let visual polish compensate for a failed content or topology check. Report sub-scores before any average.
+
+## 5. Delivery and deterministic rendering
+
+- no text, formula, icon, edge, or border is clipped or overlapped
+- SVG/HTML/LaTeX/Python source renders without errors at the requested size
+- exact labels, formulas, arrows, axes, legends, and matrices survive rasterization
+- editable source and rendered output correspond to the same version
+- output hashes, render manifest, and source hashes are recorded
+- earlier drafts and source inputs remain available
+
+For code-based charts also record execution success, warnings, random seed, and whether the rendered chart reproduces the declared data and layout.
+
+## 6. Task-family checks
+
+### Method and framework figures
+
+Record content fidelity, edge precision/recall/F1, reachability, communication, visual design, and delivery separately.
+
+### Statistical charts
+
+Record code execution, chart type, series or panel count, titles, axis labels and units, legend, scales, data semantics, random seed, and visual formatting. Compare the rendered chart with the ground-truth chart only after checking data correctness.
+
+### Chart-to-code tasks
+
+Record execution rate, code-level similarity where the benchmark defines it, and rendered-chart similarity. Keep low-level text/layout/type/color scores separate from high-level visual-judge scores.
+
+## 7. Human and pairwise evaluation
+
+When a public benchmark or project report uses a VLM judge, reproduce its protocol only when the judge, prompt, reference inputs, and score range are fixed. Add a human check for a sample of outputs.
+
+- referenced scoring: provide the source text, reference figure, and candidate figure
+- blind pairwise: randomize A/B order and include a tie option
+- report per-dimension scores, overall average, win rate, tie rate, and judge version
+- for human ratings, record annotator count, rubric, agreement statistic, and confidence interval when available
+- run swapped-order or repeated judgments to detect position and judge instability
+
+Do not report a single overall score when a hard content or topology failure remains hidden inside the average.
 
 ## Defect record
 
-For every failed check record the location, what a reader would infer, what the source requires, the smallest repair, and whether the next version changed the prompt, asset, source, or layout.
+For every failed check record the dimension, location, actual reading, required reading, evidence source, smallest repair, and whether the next version changed the prompt, asset, deterministic source, or layout. Record the post-repair score again instead of replacing the original.

@@ -171,6 +171,10 @@ For each defect, record location, actual reading, required reading, minimal repa
 
 Stop when the figure brief passes at the target size and every remaining uncertainty is clearly marked. Do not claim pixel identity with a reference image or scientific validation from visual polish.
 
+
+
+Use [references/audit-checklist.md](references/audit-checklist.md) as a bench-aligned scorecard. Record content fidelity, topology, communication effectiveness, visual design, delivery correctness, and the task-family checks separately. For method figures, report label coverage and edge precision/recall/F1. For statistical charts, report code execution, chart structure, data semantics, and rendering checks. If a VLM or human judge is used, preserve the prompt, score range, judge version, reference inputs, randomized pair order, and agreement or correlation evidence. Never hide a hard content or topology failure inside one averaged score.
+
 ## Deliverables and record
 
 Return the items that the user asked for and keep the following when this is a research or handoff task
