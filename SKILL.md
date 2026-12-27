@@ -200,3 +200,7 @@ Read [references/figure-corpus.md](references/figure-corpus.md) for corpus const
 
 
 
+
+## Public-benchmark audit runner
+
+For benchmark-aligned audits, use `scripts/vlm_judge_runner_v2.py` with a frozen JSONL manifest and preserve the raw output JSONL. Use `scripts/summarize_vlm_jsonl.py` to keep FigureBench's 0–10 rubric separate from MatPlotBench's 0–100 score. The runner randomizes blind A/B order and records the seed and mapping without writing keys or image base64. See `references/VLM_JUDGE_RUNNER.md`.
