@@ -138,15 +138,16 @@ Keep the prompt tied to the figure brief. Do not paste a historical request as a
 
 Use a hybrid route by default for scientific method diagrams
 
-- use the image generation tool for a visual draft, style exploration, and rough icon language
-- use HTML/CSS, SVG, Mermaid, LaTeX, or Python for exact text, formulas, arrows, matrices, axes, and final geometry
-- combine generated visual assets with a deterministic layout when the model cannot reliably place exact content
+- use the image generation tool for the visual draft, overall composition, style exploration, and rough icon language
+- keep the generated, audited composition as the default final main figure unless the user explicitly requests an editable or deterministic deliverable
+- use HTML/CSS, SVG, Mermaid, LaTeX, or Python as a separate exact-source or repair artifact when exact text, formulas, arrows, matrices, axes, or geometry require it
+- preserve the generated composition when making an exact-source companion. Do not silently replace the main figure with a manually rearranged layout
 
-## Stage 5A. Run the deterministic exact-render pass
+## Stage 5A. Optional deterministic exact-source pass
 
-After the visual draft, create the exact editable source from the content ledger and figure brief. Replace every exact label, formula, number, unit, title, and arrow with source-controlled text and geometry. Keep the generated draft and exact-render output as separate artifacts. Render the editable source at the delivery size and verify arrowheads, text, formulas, clipping, and independent branches. Read [references/exact-rendering.md](references/exact-rendering.md) for the pass and stop rule.
+Create an editable SVG/HTML/Python source only when the task needs exact typography, formulas, arrowheads, axes, or later editing. Replace exact labels, formulas, numbers, units, titles, and arrows from the content ledger. Keep the generated main figure and the exact-source render as separate named artifacts. The exact-source render is a companion or local repair candidate. It becomes the delivered main figure only when the user asks for editable output or approves deterministic replacement. Read [references/exact-rendering.md](references/exact-rendering.md) for the pass and stop rule.
 
-If a topology or text defect survives two generated drafts, move that element into the deterministic source instead of adding more prompt wording. The exact-render pass fixes transcription and geometry. Source evidence still controls scientific validity.
+If a topology or text defect survives two generated drafts, move that element into the deterministic source instead of adding more prompt wording. Do not re-layout the whole figure solely to make it editable. Source evidence still controls scientific validity.
 
 When several private image routes are configured, query model availability first. Rank routes by task compatibility, available credit when the provider exposes it, recent health, cost, and latency. A route with more credit is preferred only after it supports the requested model and output shape. Stop after the first successful route unless the user requests a comparison. Record the route name, model, status, and latency without recording keys.
 
@@ -200,6 +201,8 @@ Read [references/figure-corpus.md](references/figure-corpus.md) for corpus const
 
 
 
+
+Read [references/gateway-call.md](references/gateway-call.md) before using the private personal gateway. It documents the protected environment, model discovery, image operation, VLM runner, and failure handling.
 
 ## Public-benchmark audit runner
 
