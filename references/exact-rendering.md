@@ -1,6 +1,6 @@
 # Deterministic exact rendering
 
-Use this reference after a generated visual draft contains exact text, equations, arrows, counts, or geometry.
+Use this optional pass for requested editing or localized precision repairs. Preserve the audited generated composition as the default main image. Deliver a replacement layout only with the user’s approval.
 
 ## Hybrid rule
 

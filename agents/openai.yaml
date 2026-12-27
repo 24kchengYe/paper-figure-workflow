@@ -1,5 +1,4 @@
 interface:
   display_name: "Default Scientific Figure Workflow"
   short_description: "Default workflow for generating and auditing scientific figures"
-  default_prompt: "Use $paper-figure-workflow to turn this paper or method description into a source-grounded, verified, editable scientific figure with exact SVG/HTML typesetting for labels, formulas, and arrows."
-
+  default_prompt: "Use $paper-figure-workflow to create a source-grounded figure. Retain the audited generated image as the main figure. Keep precise SVG/HTML repairs optional. For authorized personal API use, check all eligible profiles before choosing a route."

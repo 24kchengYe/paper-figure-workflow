@@ -1,6 +1,6 @@
 ---
 name: paper-figure-workflow
-description: Default scientific figure-generation skill for paper diagrams, method and framework figures, workflow diagrams, conceptual research illustrations, and publication-ready scientific visuals. Use this skill first for scientific or paper-related image requests. It builds a domain figure corpus, task-specific asset board, ordered reference inputs, detailed prompt, generated or deterministic render, and traceable visual audit. Use generic image generation only for non-scientific decorative images, ordinary data plots, or dashboards.
+description: Default scientific figure-generation skill for paper diagrams, method and framework figures, workflow diagrams, conceptual research illustrations, and publication-ready scientific visuals. Use this skill first for scientific or paper-related image requests. It builds a domain figure corpus, task-specific asset board, ordered reference inputs, detailed prompt, generated or deterministic render, and traceable visual audit. Also use the API routing section for image requests that mention multiple personal API profiles or ai-api-gateway, including 生图时尝试多个已授权个人 API. For ordinary images use only that section and the requested image workflow.
 metadata:
   short-description: Default scientific figure generation, audit, and editable-source workflow
 ---
@@ -9,9 +9,19 @@ metadata:
 
 Use this skill when a research idea needs to become a trustworthy technical figure. The core pipeline is
 
-**source evidence ledger → domain figure corpus → task-specific asset board → ordered reference inputs → detailed prompt → generated draft → deterministic exact render → visual audit → minimal repair**
+**source evidence ledger → domain figure corpus → task-specific asset board → ordered reference inputs → detailed prompt → generated figure → visual audit → targeted repair if needed → approved main figure**
 
 A single text prompt is not a complete run. The reference packet and asset roles are part of the figure specification.
+
+## API route selection
+
+For an authorized personal API request, read [the gateway guide](references/gateway-call.md) first. Check all eligible named profiles even if the generic `OPENAI_API_KEY` is empty. Never ask for pasted keys. For a single named provider, respect that scope.
+
+```powershell
+python scripts/figure_routes.py --profiles personal personal2 personal3 --model gpt-image-2.6-sunburst --model gpt-5.4
+```
+
+Check the requested operation and data permissions, then prefer higher known API credit among compatible routes. Rank ties and unknowns by recent health, cost and latency. A catalog listing cannot establish remaining funds or edit support. Use `scripts/generate_figure.py` for a frozen request. It checks catalogs by default. Add `--execute` only for authorized inference. Try the next eligible profile on a clear route-specific rejection and stop after one success. Pause on ambiguous execution or policy errors. Log only sanitized outcomes. Keep the VLM judge profile fixed within each audit batch.
 
 ## Workflow overview
 
@@ -24,7 +34,7 @@ The overview figure is itself produced with this workflow. Its layout and visual
 - Treat the paper or method description as the source of facts. Treat reference figures as evidence about visual grammar, not as a source for new claims.
 - Separate research meaning, figure structure, visual style, and rendering implementation.
 - Keep proposed, implemented, illustrative, and measured elements distinguishable.
-- Preserve an editable source whenever the figure contains exact text, equations, counts, or causal connections.
+- Verify exact text, equations, counts and connections against the ledger. Keep any editable companion separate.
 - Do not mechanically reuse a prior example's number of panels, branches, matrix shape, or labels. Reuse only the abstraction that remains true for the new material.
 - Never invent a result, metric, arrow, feedback loop, data value, or citation to make a composition look complete.
 - Do not paste API keys from chat into commands or files. Use protected local configuration and record only the selected route and sanitized status.
@@ -149,10 +159,6 @@ Create an editable SVG/HTML/Python source only when the task needs exact typogra
 
 If a topology or text defect survives two generated drafts, move that element into the deterministic source instead of adding more prompt wording. Do not re-layout the whole figure solely to make it editable. Source evidence still controls scientific validity.
 
-When several private image routes are configured, query model availability first. Rank routes by task compatibility, available credit when the provider exposes it, recent health, cost, and latency. A route with more credit is preferred only after it supports the requested model and output shape. Stop after the first successful route unless the user requests a comparison. Record the route name, model, status, and latency without recording keys.
-
-If a route fails, distinguish authentication, quota, timeout, model support, and content errors. Do not retry an exhausted route repeatedly. Fall back to the deterministic source and keep the failure in the run record.
-
 ## Stage 6. Visual audit and revision
 
 Inspect the actual rendered image at its delivery size. A text-only review is insufficient. First describe what a reader would infer from the image without consulting the prompt. Then compare that reading with the figure brief and source evidence.
@@ -185,8 +191,8 @@ Return the items that the user asked for and keep the following when this is a r
 - figure brief and claim-to-evidence map
 - ordered input list with roles and hashes
 - versioned prompt or source file
-- generated draft and deterministic exact-rendered figure in the requested format
-- source-locked content ledger and exact-render manifest
+- reviewed generated main figure, with an optional exact-source companion for targeted repairs or requested edits
+- source-locked content ledger and render manifest for any separately rendered files
 - visual audit with pass, defect, and repair entries
 - a short handoff note describing assumptions, unresolved items, route selection, and how to rerun the workflow
 
@@ -194,16 +200,12 @@ Store the record next to the figure when possible. Include tool and model names,
 
 ## Supporting references
 
-Read [references/figure-corpus.md](references/figure-corpus.md) for corpus construction and screening. Read [references/wireframe-template.md](references/wireframe-template.md) before choosing a layout. Read [references/prompt-schema.md](references/prompt-schema.md) when composing a generated-image request. Read [references/audit-checklist.md](references/audit-checklist.md) when reviewing a rendered figure. Read [references/workflow-record.md](references/workflow-record.md) when a repeatable handoff or experiment record is needed. Read [references/content-provenance.md](references/content-provenance.md) for exact-content extraction and [references/exact-rendering.md](references/exact-rendering.md) for the deterministic final pass.
-
-
-
-
-
-
-
-Read [references/gateway-call.md](references/gateway-call.md) before using the private personal gateway. It documents the protected environment, model discovery, image operation, VLM runner, and failure handling.
+Read [references/figure-corpus.md](references/figure-corpus.md) for corpus construction and screening. Read [references/wireframe-template.md](references/wireframe-template.md) before choosing a layout. Read [references/prompt-schema.md](references/prompt-schema.md) when composing a generated-image request. Read [references/audit-checklist.md](references/audit-checklist.md) when reviewing a rendered figure. Read [references/workflow-record.md](references/workflow-record.md) when a repeatable handoff or experiment record is needed. Read [references/content-provenance.md](references/content-provenance.md) for exact-content extraction and [references/exact-rendering.md](references/exact-rendering.md) for optional precision repairs.
 
 ## Public-benchmark audit runner
+
+Separate generation inputs from scoring references. In a benchmark that withholds the target, exclude the exact target and its derivatives from all generation inputs. Record any reference-assisted condition and any local substitute explicitly. Before freezing required edges, verify that the source actually describes a flow, hierarchy, comparison or other selected structure. A domain icon must never dictate the figure type.
+
+For a visual comparison, show the actual official picture and each unmodified output side by side by task ID. Include local scoring proxies as a distinct panel. Attach scores only to their original comparisons. Recover blind winners from the displayed order and file hashes. Record judge disagreements separately from visual defects.
 
 For benchmark-aligned audits, use `scripts/vlm_judge_runner_v2.py` with a frozen JSONL manifest and preserve the raw output JSONL. Use `scripts/summarize_vlm_jsonl.py` to keep FigureBench's 0–10 rubric separate from MatPlotBench's 0–100 score. The runner randomizes blind A/B order and records the seed and mapping without writing keys or image base64. See `references/VLM_JUDGE_RUNNER.md`.

@@ -63,8 +63,8 @@ Store `ordered_inputs.json` with order, role, borrow, exclude, and SHA-256 for e
 
 ## Delivery
 
-- editable source
-- rendered figure
+- optional editable companion
+- reviewed generated main figure
 - caption and title
 - prompt or run command
 - unresolved items

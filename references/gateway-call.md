@@ -1,87 +1,39 @@
-# Private gateway call card
+# Multiple authorized API routes
 
-This workflow can call the user's already-authorized personal gateway when an image draft or VLM audit is requested. Do not wait for a generic `OPENAI_API_KEY` variable and do not ask the user to paste a key into chat.
+A missing generic `OPENAI_API_KEY` says nothing about named gateways. Start with the user's route scope. On a host with `ai-api-gateway`, read its SKILL.md and `references/gateway/model-routing.md` before private operations. Run these commands from the skill directory. Use Python 3.10+, httpx, openai and Pillow.
 
-## Fixed entry point
+## 1. Check every eligible profile
 
-1. Read the private infrastructure reference `ai-api-gateway` and its `references/gateway/model-routing.md` before touching the gateway.
-2. Load the protected local environment file `D:\server-ops\secrets\openai-personal2.private.env`. The expected fields are `OPENAI_PERSONAL2_API_KEY` and `OPENAI_PERSONAL2_BASE_URL`.
-3. Check that both fields exist without printing their values.
-4. Query the live model catalog through `GET <OPENAI_PERSONAL2_BASE_URL>/models` or `client.models.list()`. Select a model that supports the requested operation.
-5. Record route, model, operation, status, and latency. Never record authorization headers, keys, or base64 image data.
-
-## Minimal Python bootstrap
-
-```python
-from pathlib import Path
-import os
-from openai import OpenAI
-
-env_path = Path(r"D:\server-ops\secrets\openai-personal2.private.env")
-for raw in env_path.read_text(encoding="utf-8").splitlines():
-    raw = raw.strip()
-    if raw and not raw.startswith("#") and "=" in raw:
-        key, value = raw.split("=", 1)
-        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
-
-assert os.environ.get("OPENAI_PERSONAL2_API_KEY")
-assert os.environ.get("OPENAI_PERSONAL2_BASE_URL")
-client = OpenAI(
-    api_key=os.environ["OPENAI_PERSONAL2_API_KEY"],
-    base_url=os.environ["OPENAI_PERSONAL2_BASE_URL"],
-    timeout=300,
-    max_retries=0,
-)
-print([model.id for model in client.models.list().data])
-```
-
-The last line prints model names only. It must never print the key or the full environment.
-
-## Image draft call
-
-Use the image operation, not `chat.completions`, for image generation or editing. For this workflow the tested route is `gpt-image-2.6-sunburst` with `client.images.edit(...)`. Pass the ordered structural references, style reference, and generic asset board as file handles. Keep the prompt, ordered-input manifest, response status, latency, and output checksum.
-
-```python
-handles = [Path(path).open("rb") for path in ordered_reference_paths]
-try:
-    response = client.images.edit(
-        model="gpt-image-2.6-sunburst",
-        image=handles,
-        prompt=prompt_text,
-        size="1536x1024",
-        quality="high",
-        output_format="png",
-    )
-finally:
-    for handle in handles:
-        handle.close()
-```
-
-The response may contain `b64_json` or a URL depending on the gateway contract. Handle the returned shape explicitly and save the output locally. Do not paste the response into logs.
-
-## VLM judge call
-
-Use the shared runner after creating a frozen JSONL manifest. It loads the same protected environment and sends image data only inside the request. It supports FigureBench referenced scoring, MatPlotBench 0--100 scoring, and randomized blind pairwise review.
+For this personal setup, the three independent profile names are `personal` (also called `personal1`), `personal2` and `personal3`. When personal fallback is authorized, check all three. A request to use or diagnose a specific profile limits the check to that profile. Other providers, shared accounts and admin keys require their own authorization. Never copy a key from a message.
 
 ```powershell
-python scripts/vlm_judge_runner_v2.py `
-  --manifest path\to\vlm_manifest.jsonl `
-  --output path\to\vlm_results.jsonl `
-  --model gpt-5.4 `
-  --max-calls 48 `
-  --retries 1 `
-  --image-detail auto
+python scripts/figure_routes.py --profiles personal personal2 personal3 --model gpt-image-2.6-sunburst --model gpt-image-2 --model gpt-5.4
 ```
 
-Run `--dry-run` first. Use `--resume` for an interrupted run. Keep FigureBench's 0--10 scale separate from MatPlotBench's 0--100 scale with `scripts/summarize_vlm_jsonl.py`.
+This only issues GET /models. Use the requested exact model ID. The command reports each profile separately and exits nonzero if **any requested model** has no candidates. Inspect the list for the model of interest. Treat a successful catalog response as discovery only. Verify the particular operation, permitted content, data destination, reference count, size and output format separately. A missing listing may need a provider-specific capability check.
 
-## Failure handling
+- Personal profiles load a complete pair of `OPENAI_<PROFILE>_API_KEY` and `OPENAI_<PROFILE>_BASE_URL` from the process or one protected `openai-<profile>.private.env` in the private profile directory. The first profile uses `OPENAI_PERSONAL_*`. Use `FIGURE_PROFILE_DIR` to override the local Windows directory. The loader rejects partial process pairs. Each endpoint must use HTTPS.
+- Named custom profiles explicitly use `FIGURE_<NAME>_API_KEY` and `FIGURE_<NAME>_BASE_URL`. Keep these settings outside the repository. Do not emit keys, environment dumps, endpoint URLs, authorization headers, signed URLs, base64 or raw errors.
+- Compare current **API** credit from the provider's own billing source only when authorized and available. Client subscriptions are separate. Optionally supply recent, comparable USD amounts via private `FIGURE_<NAME>_CREDIT_USD` values. The helper ranks positive balances highest first, preserves caller order for ties and unknowns, and skips known zero balances. Unknown credit stays unknown. Do not infer funds from model listings or double-count keys sharing a pool. Put healthier, lower-cost routes first among otherwise equal profiles.
 
-- Missing generic `OPENAI_API_KEY` is not proof that the private gateway is unavailable. Check the protected `OPENAI_PERSONAL2_*` fields and live `/models` response.
-- Authentication errors, quota errors, timeouts, unsupported operations, and content errors are different failure classes. Record the sanitized class and stop retrying an exhausted route.
-- A timeout does not prove that the server did not execute the request. Check the request record before retrying.
-- If the gateway is unavailable, preserve the frozen prompt and ordered inputs and use the deterministic SVG/HTML/Python source as a separate fallback artifact.
+## 2. Freeze one image request
 
-## Secret boundary
+First exclude any routes that cannot handle the actual operation or the allowed data. Replace the example filenames with the prepared local files. Include repeated `--image` arguments in the exact manifest order for edits. Omit all of them for text-to-image generation. Model changes require a separate decision. The same model, prompt and images are kept across eligible attempts.
 
-Never put real keys in project `.env` files, prompts, Markdown, Git, JSONL, screenshots, or chat. The repository stores only this call card and redacted run records.
+```powershell
+python scripts/generate_figure.py --profiles personal personal2 personal3 --model gpt-image-2.6-sunburst --prompt prompt.txt --image structure.png --image style.png --image assets.png --output draft_v01.png
+```
+
+By default this validates local inputs and checks catalogs without sending the prompt or images. For an authorized paid run append `--execute` to the same command. Use a fresh PNG path. Preserve the prompt, references and roles separately. A sibling `.attempts.jsonl` records hashes, ordered inputs, model, operation, attempts and outcome. The runner expects an inline PNG and disables SDK retries.
+
+- Advance once per eligible profile after a clear authentication rejection, depleted quota, explicit rate limit or unsupported model/operation. Stop on first success. A user who wants a comparison can authorize separate runs.
+- Stop on content restrictions, permission uncertainty, bad input, timeout, connection loss, server errors or ambiguous responses. Do not use another account to bypass restrictions. Inspect the provider receipt and billing before considering a resubmission. If a provider uses URL delivery, use its authorized retrieval method for the existing result. Do not resubmit for a different response format.
+- If none works, report each sanitized outcome. Preserve the prompt and ordered inputs. Use an approved alternate renderer only within the user's scope. Keep any SVG/HTML companion separate from the audited generated main figure.
+
+## 3. Choose a judge
+
+Use [the VLM runner](VLM_JUDGE_RUNNER.md) with `--dry-run` first, then choose an eligible `--profile` for the frozen batch. Preserve judge comparability across repeats. If a different route is needed, start a labeled batch after reconciling prior attempts. Never silently switch judge or model within a batch.
+
+## 4. Keep benchmark tasks independent
+
+For text-only or code-generation benchmarks, reserve ground truth for scoring. Exclude the target, its derivatives and answer-bearing labels from the generation prompt, retrieval database and asset board. Record any condition that intentionally supplies a target as reference-assisted. Keep official targets and local proxy renders separate and show both next to each draft when they differ.

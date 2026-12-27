@@ -5,7 +5,7 @@ This is the default Codex skill for scientific figure generation. Use it first f
 
 A reusable Codex skill for planning, generating, auditing, and revising publication-style scientific method figures.
 
-The default overview uses a generated airy layout with generic scientific-figure objects. Domain-specific paper references can guide visual language, while the final skill overview remains generic. Exact content now passes through a source-evidence ledger before prompting, and exact labels, formulas, and arrows pass through a deterministic SVG/HTML render before the final audit.
+The default overview uses a generated airy layout with generic scientific-figure objects. Domain-specific paper references can guide visual language, while the final skill overview remains generic. Check labels, formulas and arrows against source evidence. The audited generated image is the default main figure. Keep editable repairs separate unless the user requests them as the main output.
 
 ## Default overview
 
@@ -45,9 +45,8 @@ research task
   → source-locked content ledger
   → ordered references and prompt
   → generated visual draft
-  → deterministic SVG/HTML exact render
-  → visual audit
-  → editable figure + asset manifest + audit record
+  → visual audit and targeted repairs as needed
+  → generated main figure + asset manifest + audit record
 ```
 
 ## Scope and provenance
@@ -56,6 +55,19 @@ The default image, prompt, generation record, and audit record are versioned tog
 
 
 
+## Personal API profiles
+
+See [the gateway guide](references/gateway-call.md) for setup, read-only checks and authorized failover. Check all approved profiles with the exact requested model. A profile can work without a generic API key.
+
+```powershell
+python scripts/figure_routes.py --profiles personal personal2 personal3 --model gpt-image-2.6-sunburst
+```
+
+The [image runner](scripts/generate_figure.py) defaults to a catalog check. An authorized run with `--execute` stops at the first successful PNG or an ambiguous submission. The judge uses one selected profile per batch.
+
 ## Public-benchmark audit runner
+
+Withhold evaluation targets from the generator unless the protocol calls for them. Label reference-assisted runs separately. Show the official image, generated drafts and any local scoring reference side by side.
+
 
 The default workflow now includes `scripts/vlm_judge_runner_v2.py` and `scripts/summarize_vlm_jsonl.py`. They preserve FigureBench-style referenced scores, MatPlotBench-style 0–100 scores, randomized blind pairwise order, SHA-256 lineage, model/version metadata, and raw JSONL responses. See `references/VLM_JUDGE_RUNNER.md` for the manifest and safety contract.

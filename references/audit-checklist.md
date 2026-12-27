@@ -8,7 +8,7 @@ Record these fields before judging
 
 - `artifact_id`, `task_id`, benchmark family, and condition
 - source-locked ledger path and checksum
-- generated draft path and deterministic render path
+- generated figure path and any optional companion path
 - delivery size, file format, model or renderer, and prompt/source version
 - judge type: deterministic check, VLM judge, human judge, or pairwise panel
 - whether the output was inspected at target size
@@ -63,12 +63,12 @@ Judge the visual language independently of scientific correctness.
 
 Do not let visual polish compensate for a failed content or topology check. Report sub-scores before any average.
 
-## 5. Delivery and deterministic rendering
+## 5. Delivery and optional precision rendering
 
 - no text, formula, icon, edge, or border is clipped or overlapped
-- SVG/HTML/LaTeX/Python source renders without errors at the requested size
+- any supplied SVG/HTML/LaTeX/Python source renders without errors at the requested size
 - exact labels, formulas, arrows, axes, legends, and matrices survive rasterization
-- editable source and rendered output correspond to the same version
+- any editable companion matches its own rendered version and remains separate from the default generated main image
 - output hashes, render manifest, and source hashes are recorded
 - earlier drafts and source inputs remain available
 

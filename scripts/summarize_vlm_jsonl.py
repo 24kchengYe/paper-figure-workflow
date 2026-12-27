@@ -20,22 +20,64 @@ from typing import Any
 def rows(paths: list[str]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for raw in paths:
-        for line in Path(raw).read_text(encoding="utf-8").splitlines():
+        for line in Path(raw).read_text(encoding="utf-8-sig").splitlines():
             if line.strip():
                 out.append(json.loads(line))
     return out
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--inputs", nargs="+", required=True)
-    parser.add_argument("--output", required=True)
-    args = parser.parse_args()
-    records = rows(args.inputs)
+def candidate_side(row: dict, references: set[tuple[str, str, str]]) -> str | None:
+    """Resolve a displayed label only from declared roles or matching hashes."""
+    declared = row.get("presentation", {}).get("candidate_display")
+    matches = {declared} if declared in ("A", "B") else set()
+    source = row.get("source_text_sha256")
+    images = row.get("image_sha256", [])
+    if source and len(images) == 2:
+        a, b = images
+        if (source, a, b) in references:
+            matches.add("B")
+        if (source, b, a) in references:
+            matches.add("A")
+    return matches.pop() if len(matches) == 1 else None
+
+
+def pairwise_failures(items: list[dict], referenced: list[dict]) -> dict:
+    references = {
+        (row["source_text_sha256"], *row["image_sha256"])
+        for row in referenced
+        if row.get("source_text_sha256") and len(row.get("image_sha256", [])) == 2
+        and row.get("presentation", {}).get("presentation") == "reference_first"
+    }
+    any_side, candidate = [], []
+    for row in items:
+        failures = row.get("result", {}).get("hard_failures")
+        if isinstance(failures, list):  # legacy unassigned failures
+            any_side.append(bool(failures))
+            continue
+        if not isinstance(failures, dict) or not all(
+            isinstance(failures.get(side), list) for side in ("A", "B")
+        ):
+            continue
+        any_side.append(bool(failures["A"] or failures["B"]))
+        side = candidate_side(row, references)
+        if side:
+            candidate.append(bool(failures[side]))
+    stats = {}
+    for label, values in (("any", any_side), ("candidate", candidate)):
+        stats[f"{label}_hard_failure_n"] = len(values)
+        stats[f"{label}_hard_failure_count"] = sum(values)
+        stats[f"{label}_hard_failure_rate"] = round(mean(values), 4) if values else None
+    stats["hard_failure_rate"] = stats["any_hard_failure_rate"]
+    return stats
+
+
+def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
     ref: dict[str, list[dict[str, Any]]] = defaultdict(list)
     pair: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for record in records:
-        if record.get("status") != "success":
+        if record.get("status") != "success" or not isinstance(record.get("result"), dict):
+            continue
+        if record.get("mode") not in ("referenced", "pairwise"):
             continue
         bucket = ref if record.get("mode") == "referenced" else pair
         bucket[str(record.get("benchmark", "FigureBench"))].append(record)
@@ -77,10 +119,20 @@ def main() -> None:
             "n": n,
             "displayed_winner_counts": counts,
             "displayed_win_rates": {key: round(value / max(1, n), 4) for key, value in counts.items()},
-            "hard_failure_rate": round(sum(bool(x.get("hard_failures")) for x in results) / max(1, n), 4),
+            **pairwise_failures(items, ref.get(benchmark, [])),
         }
 
-    Path(args.output).write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    return summary
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--inputs", nargs="+", required=True)
+    parser.add_argument("--output", required=True)
+    args = parser.parse_args()
+    summary = summarize(rows(args.inputs))
+    with Path(args.output).open("x", encoding="utf-8") as handle:
+        json.dump(summary, handle, ensure_ascii=False, indent=2)
     print(json.dumps(summary, ensure_ascii=False))
 
 

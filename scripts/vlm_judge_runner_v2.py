@@ -19,6 +19,7 @@ import argparse
 import base64
 import hashlib
 import json
+import math
 import os
 import random
 import mimetypes
@@ -27,21 +28,41 @@ import time
 from pathlib import Path
 from typing import Any
 
-from openai import APIConnectionError, APITimeoutError, OpenAI, RateLimitError
+import httpx
+from openai import APIConnectionError, APITimeoutError, OpenAI
+
+if __package__:
+    from .figure_routes import load_profile, profile_name
+else:
+    from figure_routes import load_profile, profile_name
 
 
-TRANSIENT_STATUS = {408, 409, 429, 500, 502, 503, 504}
-SECRET_RE = re.compile(r"sk-[A-Za-z0-9_-]{12,}")
+SECRET_RE = re.compile(r"sk-[A-Za-z0-9_-]{12,}|data:image/\S+?;base64,[A-Za-z0-9+/=]+")
 
 
-def load_env(path: Path) -> None:
-    """Load only key/value pairs from a private env file into the process."""
-    for line in path.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#") or "=" not in stripped:
-            continue
-        key, value = stripped.split("=", 1)
-        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+def legacy_profile(path: Path) -> tuple[str, str, str]:
+    """Read one explicitly supplied legacy personal profile without exporting it."""
+    fields = {}
+    try:
+        with path.open(encoding="utf-8-sig") as source:
+            for line in source:
+                field, sep, value = line.partition("=")
+                field = field.strip()
+                if sep and re.fullmatch(r"OPENAI_PERSONAL\d*_(?:API_KEY|BASE_URL)", field):
+                    fields[field] = value.strip().strip('"').strip("'")
+        prefixes = {field.split("_")[1] for field in fields}
+        if len(prefixes) != 1:
+            raise ValueError
+        prefix = prefixes.pop()
+        key = fields[f"OPENAI_{prefix}_API_KEY"]
+        base = fields[f"OPENAI_{prefix}_BASE_URL"]
+        url = httpx.URL(base)
+        if (not key or url.scheme != "https" or not url.host or url.userinfo
+                or url.query or url.fragment or "\\" in base or any(c.isspace() for c in key + base)):
+            raise ValueError
+        return profile_name(prefix), key, base.rstrip("/")
+    except (OSError, KeyError, ValueError, httpx.InvalidURL):
+        raise ValueError("Invalid or unreadable legacy profile.") from None
 
 
 def sha256_file(path: Path) -> str:
@@ -133,18 +154,32 @@ def matplotbench_prompt(source: str) -> str:
 
 
 def response_status(exc: Exception) -> tuple[bool, str]:
-    if isinstance(exc, (RateLimitError, APITimeoutError, APIConnectionError)):
-        return True, type(exc).__name__
+    """Allow an opt-in retry only for an explicit rate-limit rejection."""
     status = getattr(exc, "status_code", None)
-    if status in TRANSIENT_STATUS:
-        return True, f"HTTP_{status}"
-    # Malformed JSON can be transient, but invalid requests should stop.
-    if isinstance(exc, (json.JSONDecodeError, ValueError)):
-        return True, type(exc).__name__
-    return False, type(exc).__name__
+    code = getattr(exc, "code", None)
+    if status == 429 and code in ("rate_limit_exceeded", "rate_limited", "rate_limit_error"):
+        return True, "rate_limit"
+    if status == 402 or code in ("insufficient_quota", "billing_hard_limit_reached"):
+        return False, "quota"
+    if isinstance(exc, (APITimeoutError, httpx.TimeoutException)):
+        return False, "timeout"
+    if isinstance(exc, (APIConnectionError, httpx.HTTPError)):
+        return False, "connection_error"
+    if isinstance(status, int):
+        return False, f"HTTP_{status}"
+    if isinstance(exc, (ValueError, KeyError, IndexError, TypeError)):
+        return False, "invalid_response"
+    return False, "call_error"
 
 
-def call_once(client: OpenAI, model: str, prompt: str, images: list[Path], max_tokens: int, image_detail: str) -> tuple[dict[str, Any], Any]:
+def request_id(obj: Any) -> str | None:
+    value = getattr(obj, "_request_id", None) or getattr(obj, "request_id", None)
+    if isinstance(value, str) and re.fullmatch(r"req[-_][a-zA-Z0-9_-]{1,100}", value):
+        return value
+    return None
+
+
+def call_once(client: OpenAI, model: str, prompt: str, images: list[Path], max_tokens: int, image_detail: str) -> tuple[str, Any]:
     content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
     for image in images:
         image_url = {"url": image_data_url(image)}
@@ -157,12 +192,15 @@ def call_once(client: OpenAI, model: str, prompt: str, images: list[Path], max_t
         max_completion_tokens=max_tokens,
     )
     raw = response.choices[0].message.content or ""
-    return parse_json(raw), response
+    return raw, response
 
 
 def usage_dict(response: Any) -> dict[str, Any] | None:
     usage = getattr(response, "usage", None)
-    return usage.model_dump() if usage is not None and hasattr(usage, "model_dump") else None
+    if not hasattr(usage, "model_dump"):
+        return None
+    return {k: v for k, v in usage.model_dump().items()
+            if k.endswith("_tokens") and isinstance(v, int)}
 
 
 def validate_row(row: dict[str, Any]) -> None:
@@ -172,6 +210,8 @@ def validate_row(row: dict[str, Any]) -> None:
         missing += sorted({"reference_image_path", "candidate_image_path"} - set(row))
     elif row.get("mode") == "pairwise":
         missing += sorted({"image_a_path", "image_b_path"} - set(row))
+        if "candidate_input" in row and row["candidate_input"] not in ("a", "b"):
+            raise ValueError("candidate_input must be a or b")
     else:
         missing.append("mode=referenced|pairwise")
     if missing:
@@ -196,65 +236,120 @@ def presented_images(row: dict[str, Any], default_seed: int) -> tuple[list[Path]
     rng = random.Random(seed)
     items = [("a", Path(row["image_a_path"])), ("b", Path(row["image_b_path"]))]
     rng.shuffle(items)
-    return [items[0][1], items[1][1]], {
+    presentation = {
         "presentation": "randomized",
         "seed": seed,
         "mapping": {"image_1": items[0][0], "image_2": items[1][0]},
     }
+    if "candidate_input" in row:
+        presentation["candidate_display"] = "A" if items[0][0] == row["candidate_input"] else "B"
+    return [items[0][1], items[1][1]], presentation
+
+
+def identity(row: dict) -> tuple[str, str, str]:
+    return str(row.get("benchmark", "FigureBench")), str(row["task_id"]), str(row["mode"])
+
+
+def prior_rows(output: Path, ledger: Path, batch: dict, resume: bool) -> dict[tuple, str]:
+    """Skip all sent or unresolved IDs, even after an interrupted process."""
+    seen = {}
+    for path in (ledger, output):
+        if not path.is_file() or not path.stat().st_size:
+            continue
+        if not resume:
+            raise ValueError("Existing results or attempts require --resume or a new output.")
+        with path.open(encoding="utf-8-sig") as records:
+            for line in records:
+                if not line.strip():
+                    continue
+                try:
+                    row = json.loads(line)
+                    if any(row.get(k, v) != v for k, v in batch.items()):
+                        raise ValueError("Batch settings changed. Use a new output.")
+                    seen[identity(row)] = "ledger_only" if path == ledger else row["status"]
+                except (json.JSONDecodeError, KeyError, TypeError, AttributeError):
+                    raise ValueError("Incomplete history. Reconcile before resuming.") from None
+    return seen
+
+
+def append_event(handle: Any, record: dict) -> None:
+    handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+    handle.flush()
+    os.fsync(handle.fileno())
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", required=True, help="JSONL manifest")
-    parser.add_argument("--output", required=True, help="append-only JSONL output")
+    parser.add_argument("--output", help="append-only JSONL output")
     parser.add_argument("--model", default="gpt-5.4")
-    parser.add_argument("--env", default=r"D:\server-ops\secrets\openai-personal2.private.env")
+    auth = parser.add_mutually_exclusive_group()
+    auth.add_argument("--profile", help="One authorized route from figure_routes.py")
+    auth.add_argument("--env", help="Explicit legacy private env file with one personal key/base pair")
     parser.add_argument("--max-items", type=int, default=0, help="0 means all rows")
     parser.add_argument("--max-calls", type=int, default=0, help="attempt budget, 0 means unlimited")
-    parser.add_argument("--retries", type=int, default=2, help="retries after the first attempt")
+    parser.add_argument("--retries", type=int, default=0, help="opt-in retries for confirmed rate-limit rejections")
     parser.add_argument("--max-completion-tokens", type=int, default=800)
     parser.add_argument("--image-detail", choices=("auto", "low", "high"), default="auto")
     parser.add_argument("--sleep", type=float, default=1.0)
     parser.add_argument("--seed", type=int, default=20261227)
-    parser.add_argument("--resume", action="store_true", help="skip task/mode rows already recorded as success")
+    parser.add_argument("--resume", action="store_true", help="skip all attempted rows, including unresolved calls")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
+    if (min(args.max_items, args.max_calls, args.retries, args.sleep) < 0
+            or not math.isfinite(args.sleep) or args.max_completion_tokens < 1):
+        parser.error("Budgets must be nonnegative and completion tokens must be positive.")
     manifest_path = Path(args.manifest)
-    rows = [json.loads(x) for x in manifest_path.read_text(encoding="utf-8").splitlines() if x.strip()]
-    if args.max_items > 0:
-        rows = rows[: args.max_items]
+    rows = [json.loads(x) for x in manifest_path.read_text(encoding="utf-8-sig").splitlines() if x.strip()]
+    if args.max_items:
+        rows = rows[:args.max_items]
     for row in rows:
         validate_row(row)
+    if len({identity(row) for row in rows}) != len(rows):
+        parser.error("Duplicate benchmark/task_id/mode in manifest.")
     if args.dry_run:
-        print(json.dumps({"rows": len(rows), "dry_run": True, "model": args.model}, ensure_ascii=False))
+        print(json.dumps({"rows": len(rows), "dry_run": True, "model": args.model}))
         return
 
-    load_env(Path(args.env))
-    api_key = os.environ.get("OPENAI_PERSONAL2_API_KEY")
-    base_url = os.environ.get("OPENAI_PERSONAL2_BASE_URL")
-    if not api_key or not base_url:
-        raise RuntimeError("OPENAI_PERSONAL2_API_KEY and OPENAI_PERSONAL2_BASE_URL are required")
-    client = OpenAI(api_key=api_key, base_url=base_url, timeout=180, max_retries=0)
+    if not args.output or not (args.profile or args.env):
+        parser.error("A live run requires --output and one of --profile or --env.")
     out_path = Path(args.output)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    completed: set[tuple[str, str]] = set()
-    if args.resume and out_path.is_file():
-        for line in out_path.read_text(encoding="utf-8").splitlines():
-            try:
-                old = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if old.get("status") == "success":
-                completed.add((str(old.get("task_id")), str(old.get("mode"))))
+    ledger = Path(str(out_path) + ".attempts.jsonl")
+    try:
+        if args.env:
+            profile, api_key, base_url = legacy_profile(Path(args.env))
+        else:
+            profile = profile_name(args.profile)
+            api_key, base_url = load_profile(profile)
+        batch = {"profile": profile, "model": args.model, "manifest_sha256": sha256_file(manifest_path),
+                 "image_detail": args.image_detail, "max_completion_tokens": args.max_completion_tokens,
+                 "seed": args.seed}
+        seen = prior_rows(out_path, ledger, batch, args.resume)
+    except ValueError as exc:
+        parser.error(str(exc))
+    pending = [(i, row) for i, row in enumerate(rows) if identity(row) not in seen]
+    unresolved = sum(identity(row) in seen and seen[identity(row)] != "success" for row in rows)
     call_count = 0
 
-    with out_path.open("a", encoding="utf-8") as handle:
-        for index, row in enumerate(rows):
+    def report() -> None:
+        print(json.dumps({"rows_requested": len(rows), "attempts_started": call_count,
+                          "profile": profile, "rows_skipped_on_resume": len(rows) - len(pending),
+                          "rows_to_reconcile": unresolved, "output": str(out_path)}, ensure_ascii=False))
+        if unresolved:
+            raise SystemExit(1)
+
+    if not pending:
+        return report()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    direct = profile in {"sub2api", "mindcraft", "ablai"}
+    with (httpx.Client(trust_env=not direct, follow_redirects=False) as transport,
+          out_path.open("a", encoding="utf-8") as handle,
+          ledger.open("a", encoding="utf-8") as events):
+        client = OpenAI(api_key=api_key, base_url=base_url, timeout=180, max_retries=0, http_client=transport)
+        for index, row in pending:
             if args.max_calls and call_count >= args.max_calls:
                 break
-            if args.resume and (str(row.get("task_id")), str(row.get("mode"))) in completed:
-                continue
             started = time.time()
             validate_row(row)
             source = Path(row["source_text_path"]).read_text(encoding="utf-8")
@@ -270,7 +365,7 @@ def main() -> None:
                 "task_id": row["task_id"],
                 "mode": row["mode"],
                 "benchmark": benchmark,
-                "model": args.model,
+                **batch,
                 "source_text_sha256": sha256_file(Path(row["source_text_path"])),
                 "image_sha256": [sha256_file(path) for path in images],
                 "prompt_sha256": sha256_text(prompt),
@@ -284,27 +379,39 @@ def main() -> None:
                     break
                 call_count += 1
                 attempt_start = time.time()
+                event = {**base, "attempt": attempt_index + 1, "started_at": attempt_start}
+                append_event(events, {**event, "status": "started"})
+                receipt = {"attempt": attempt_index + 1, "started_at": attempt_start}
+                response = None
                 try:
-                    result, response = call_once(client, args.model, prompt, images, args.max_completion_tokens, args.image_detail)
-                    attempts.append({"attempt": attempt_index + 1, "status": "success", "elapsed_seconds": round(time.time() - attempt_start, 3), "usage": usage_dict(response)})
+                    raw, response = call_once(client, args.model, prompt, images, args.max_completion_tokens, args.image_detail)
+                    parsed = parse_json(raw)
+                    receipt.update(status="success", usage=usage_dict(response), request_id=request_id(response))
+                    result = parsed
+                except Exception as exc:
+                    retryable, reason = response_status(exc)
+                    receipt.update(status="failure", retryable=retryable, error_type=reason,
+                                   request_id=request_id(response) or request_id(exc))
+                receipt["elapsed_seconds"] = round(time.time() - attempt_start, 3)
+                attempts.append(receipt)
+                append_event(events, {**event, **receipt})
+                if (result is not None or not receipt["retryable"] or attempt_index >= args.retries
+                        or (args.max_calls and call_count >= args.max_calls)):
                     break
-                except Exception as exc:  # retain a sanitized retry history for audit
-                    transient, reason = response_status(exc)
-                    attempts.append({"attempt": attempt_index + 1, "status": "failure", "retryable": transient, "error_type": reason, "error_message": scrub(str(exc))[:500], "elapsed_seconds": round(time.time() - attempt_start, 3)})
-                    if not transient or attempt_index >= args.retries:
-                        break
-                    time.sleep(min(30.0, args.sleep * (2**attempt_index) + random.random() * 0.25))
+                time.sleep(min(30.0, max(1.0, args.sleep) * (2**attempt_index) + random.random() * 0.25))
             record = dict(base)
-            record.update({"status": "success" if result is not None else "failure", "attempts": attempts, "elapsed_seconds": round(time.time() - started, 3)})
+            record.update(status="success" if result is not None else "failure", attempts=attempts,
+                          elapsed_seconds=round(time.time() - started, 3))
             if result is not None:
                 record["result"] = scrub(result)
-            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
-            handle.flush()
+            append_event(handle, record)
+            if result is None:
+                unresolved += 1
+                break
             if args.sleep:
                 time.sleep(args.sleep)
 
-    print(json.dumps({"rows_requested": len(rows), "attempts_started": call_count,
-                      "rows_skipped_on_resume": len(completed), "output": str(out_path)}, ensure_ascii=False))
+    report()
 
 
 if __name__ == "__main__":
