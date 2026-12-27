@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
+  <defs>
+    <marker id="arrowNavy" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L12,6 L0,12 z" fill="#102b4e"/>
+    </marker>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1b518e"/>
+    </marker>
+    <style>
+      .title { font: 700 36px Arial, 'Segoe UI', sans-serif; fill: #102b4e; }
+      .head { font: 700 22px Arial, 'Segoe UI', sans-serif; fill: #102b4e; }
+      .num { font: 700 30px Arial, 'Segoe UI', sans-serif; fill: #fff; text-anchor: middle; dominant-baseline: middle; }
+      .label { font: 600 18px Arial, 'Segoe UI', sans-serif; fill: #102b4e; }
+      .small { font: 600 14px Arial, 'Segoe UI', sans-serif; fill: #102b4e; }
+      .formula { font: 500 21px Georgia, 'Times New Roman', serif; fill: #102b4e; }
+      .rail { font: 700 18px Arial, 'Segoe UI', sans-serif; fill: #102b4e; text-anchor: middle; dominant-baseline: middle; }
+      .card { stroke: #1d4f80; stroke-width: 2.2; }
+      .row { fill: #fff; stroke: #6e849d; stroke-width: 1.5; stroke-dasharray: 7 6; }
+      .iconStroke { fill: none; stroke: #102b4e; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .thinStroke { fill: none; stroke: #102b4e; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .mainArrow { fill: none; stroke: #1b518e; stroke-width: 3.3; stroke-linecap: round; marker-end: url(#arrowBlue); }
+      .localArrow { fill: none; stroke: #102b4e; stroke-width: 2.6; stroke-linecap: round; marker-end: url(#arrowNavy); }
+      .feedback { fill: none; stroke: #087b78; stroke-width: 2.8; stroke-dasharray: 9 8; stroke-linecap: round; marker-end: url(#arrowNavy); }
+      .railLine { fill: none; stroke: #102b4e; stroke-width: 3; stroke-linecap: round; }
+      .deliverArrow { fill: none; stroke: #102b4e; stroke-width: 2.8; stroke-linecap: round; marker-end: url(#arrowNavy); }
+    </style>
+  </defs>
+
+  <rect width="1536" height="1024" fill="#ffffff"/>
+  <text x="768" y="54" class="title" text-anchor="middle">Domain-Directed Scientific Figure Generation</text>
+
+  <!-- stage cards -->
+  <rect x="8" y="104" width="336" height="526" rx="18" fill="#f8fbff" class="card"/>
+  <rect x="8" y="104" width="336" height="72" rx="18" fill="#cfe5fa"/>
+  <rect x="8" y="158" width="336" height="18" fill="#cfe5fa"/>
+  <circle cx="44" cy="140" r="24" fill="#1d5a9b"/><text x="44" y="141" class="num">1</text>
+  <text x="78" y="148" class="head">Parse research task</text>
+
+  <rect x="360" y="104" width="336" height="526" rx="18" fill="#f8fbff" class="card"/>
+  <rect x="360" y="104" width="336" height="72" rx="18" fill="#cfe5fa"/>
+  <rect x="360" y="158" width="336" height="18" fill="#cfe5fa"/>
+  <circle cx="396" cy="140" r="24" fill="#1d5a9b"/><text x="396" y="141" class="num">2</text>
+  <text x="430" y="148" class="head">Build domain corpus</text>
+
+  <rect x="712" y="104" width="408" height="526" rx="18" fill="#fffaf3" class="card"/>
+  <rect x="712" y="104" width="408" height="72" rx="18" fill="#f5d49e"/>
+  <rect x="712" y="158" width="408" height="18" fill="#f5d49e"/>
+  <circle cx="748" cy="140" r="24" fill="#c76a0a"/><text x="748" y="141" class="num">3</text>
+  <text x="782" y="148" class="head">Ground assets and prompt</text>
+
+  <rect x="1136" y="104" width="392" height="526" rx="18" fill="#f4fffe" class="card"/>
+  <rect x="1136" y="104" width="392" height="72" rx="18" fill="#c5efeb"/>
+  <rect x="1136" y="158" width="392" height="18" fill="#c5efeb"/>
+  <circle cx="1172" cy="140" r="24" fill="#087b78"/><text x="1172" y="141" class="num">4</text>
+  <text x="1206" y="148" class="head">Generate, repair, audit</text>
+
+  <!-- stage 1 top icon: brief -->
+  <g transform="translate(126,192)">
+    <path d="M0 0 h76 l24 24 v92 h-100 z" fill="#fff" stroke="#102b4e" stroke-width="3"/>
+    <path d="M76 0 v24 h24" class="iconStroke"/>
+    <rect x="16" y="32" width="18" height="18" rx="3" fill="#b8efe7" stroke="#102b4e" stroke-width="2"/>
+    <path d="M20 41 l5 5 l9 -11" class="thinStroke"/>
+    <line x1="44" y1="41" x2="80" y2="41" class="thinStroke"/>
+    <rect x="16" y="60" width="18" height="18" rx="3" fill="#b8efe7" stroke="#102b4e" stroke-width="2"/>
+    <path d="M20 69 l5 5 l9 -11" class="thinStroke"/>
+    <line x1="44" y1="69" x2="80" y2="69" class="thinStroke"/>
+    <rect x="16" y="88" width="18" height="18" rx="3" fill="#b8efe7" stroke="#102b4e" stroke-width="2"/>
+    <path d="M20 97 l5 5 l9 -11" class="thinStroke"/>
+    <line x1="44" y1="97" x2="80" y2="97" class="thinStroke"/>
+  </g>
+  <rect x="20" y="326" width="312" height="68" rx="18" class="row"/>
+  <g transform="translate(44,346)"><circle cx="0" cy="0" r="11" fill="#bce4fa" stroke="#102b4e" stroke-width="2"/><circle cx="31" cy="-14" r="11" fill="#fff" stroke="#102b4e" stroke-width="2"/><circle cx="31" cy="16" r="11" fill="#f5d49e" stroke="#102b4e" stroke-width="2"/><line x1="10" y1="-4" x2="21" y2="-10" class="thinStroke"/><line x1="10" y1="4" x2="21" y2="12" class="thinStroke"/></g>
+  <text x="176" y="366" class="label">claims and</text><text x="176" y="389" class="label">entities</text>
+  <rect x="20" y="406" width="312" height="68" rx="18" class="row"/>
+  <g transform="translate(58,420)"><rect x="0" y="0" width="76" height="42" rx="5" fill="#fff" stroke="#102b4e" stroke-width="2.5"/><path d="M7 36 L28 16 L42 27 L56 12 L70 36 Z" fill="#86bfea" stroke="#102b4e" stroke-width="2"/><circle cx="59" cy="11" r="5" fill="#f5b51b" stroke="#102b4e" stroke-width="1.5"/></g>
+  <text x="176" y="447" class="label">figure type</text>
+  <rect x="20" y="486" width="312" height="68" rx="18" class="row"/>
+  <g transform="translate(45,503)"><circle cx="0" cy="18" r="10" fill="#bce4fa" stroke="#102b4e" stroke-width="2"/><circle cx="32" cy="18" r="10" fill="#fff" stroke="#102b4e" stroke-width="2"/><circle cx="64" cy="18" r="10" fill="#bce4fa" stroke="#102b4e" stroke-width="2"/><circle cx="96" cy="18" r="10" fill="#fff" stroke="#102b4e" stroke-width="2"/><rect x="29" y="12" width="6" height="12" fill="#f5d49e"/></g>
+  <text x="176" y="515" class="label">topology</text><text x="176" y="538" class="label">contract</text>
+  <rect x="50" y="570" width="252" height="40" rx="14" fill="#e8f3fc" stroke="#2b6da4" stroke-width="1.6"/><text x="176" y="597" class="formula" text-anchor="middle">q → B = (V, E, Λ)</text>
+
+  <!-- stage 2 top icon: corpus -->
+  <g transform="translate(470,188)">
+    <path d="M0 18 h76 l24 24 v76 h-100 z" fill="#fff" stroke="#102b4e" stroke-width="3"/><path d="M76 18 v24 h24" class="iconStroke"/><line x1="18" y1="58" x2="78" y2="58" class="thinStroke"/><line x1="18" y1="78" x2="78" y2="78" class="thinStroke"/><line x1="18" y1="98" x2="60" y2="98" class="thinStroke"/>
+    <path d="M-14 2 h76 l24 24" class="iconStroke"/><path d="M-28 -14 h76 l24 24" class="iconStroke"/>
+  </g>
+  <rect x="372" y="326" width="312" height="68" rx="18" class="row"/>
+  <g transform="translate(400,344)"><path d="M0 8 h46 l16 16 v38 h-62 z" fill="#fff" stroke="#102b4e" stroke-width="2"/><path d="M46 8 v16 h16" class="thinStroke"/><line x1="12" y1="38" x2="48" y2="38" class="thinStroke"/><line x1="12" y1="51" x2="42" y2="51" class="thinStroke"/></g>
+  <text x="516" y="355" class="label">paper source</text><text x="516" y="378" class="label">bundles</text>
+  <rect x="372" y="406" width="312" height="68" rx="18" class="row"/>
+  <g transform="translate(406,419)"><rect x="0" y="0" width="76" height="44" rx="5" fill="#fff" stroke="#102b4e" stroke-width="2.5"/><path d="M7 37 L29 16 L44 27 L58 12 L70 37 Z" fill="#86bfea" stroke="#102b4e" stroke-width="2"/><circle cx="58" cy="11" r="5" fill="#f5b51b" stroke="#102b4e" stroke-width="1.5"/></g>
+  <text x="516" y="447" class="label">original</text><text x="516" y="470" class="label">figures</text>
+  <rect x="372" y="486" width="312" height="68" rx="18" class="row"/>
+  <g transform="translate(399,500)"><circle cx="12" cy="23" r="15" fill="#fff" stroke="#102b4e" stroke-width="2"/><path d="M23 34 l18 18" class="iconStroke"/><rect x="32" y="8" width="42" height="34" rx="4" fill="#fff" stroke="#102b4e" stroke-width="2"/><path d="M38 31 L48 21 L56 28 L64 18 L70 31" fill="none" stroke="#2b6da4" stroke-width="2"/></g>
+  <text x="516" y="515" class="label">caption and</text><text x="516" y="538" class="label">provenance</text>
+  <rect x="402" y="570" width="252" height="40" rx="14" fill="#e8f3fc" stroke="#2b6da4" stroke-width="1.6"/><text x="528" y="597" class="formula" text-anchor="middle">D_fig → I₁:K, A</text>
+
+  <!-- stage 3 generic icon row -->
+  <g transform="translate(748,194)">
+    <ellipse cx="22" cy="16" rx="20" ry="8" fill="#bce4fa" stroke="#102b4e" stroke-width="2"/><path d="M2 16 v30 c0 5 9 9 20 9 s20-4 20-9 V16" fill="#e8f3fc" stroke="#102b4e" stroke-width="2"/><ellipse cx="22" cy="46" rx="20" ry="8" fill="#e8f3fc" stroke="#102b4e" stroke-width="2"/>
+    <path d="M80 5 h52 l15 15 v49 h-67 z" fill="#fff" stroke="#102b4e" stroke-width="2.5"/><path d="M132 5 v15 h15" class="thinStroke"/><line x1="94" y1="36" x2="132" y2="36" class="thinStroke"/><line x1="94" y1="50" x2="126" y2="50" class="thinStroke"/>
+    <path d="M190 17 l26 -12 l26 12 l-26 12 z" fill="#bce4fa" stroke="#102b4e" stroke-width="2"/><path d="M190 17 v25 l26 12 l26-12 V17" fill="#e8f3fc" stroke="#102b4e" stroke-width="2"/>
+    <rect x="288" y="7" width="62" height="54" rx="7" fill="#fff" stroke="#102b4e" stroke-width="2.5"/><path d="M304 25 h30 M304 37 h22 M304 49 h16" class="thinStroke"/><path d="M288 18 h-11 M350 18 h11" class="thinStroke"/>
+  </g>
+  <text x="770" y="274" class="small" text-anchor="middle">corpus</text><text x="862" y="274" class="small" text-anchor="middle">figure</text><text x="974" y="274" class="small" text-anchor="middle">assets</text><text x="1068" y="274" class="small" text-anchor="middle">prompt</text>
+  <rect x="730" y="304" width="372" height="62" rx="18" class="row"/>
+  <g transform="translate(754,320)"><rect x="0" y="0" width="56" height="34" rx="5" fill="#fff" stroke="#102b4e" stroke-width="2"/><path d="M6 29 L21 14 L31 23 L43 10 L51 29" fill="#86bfea" stroke="#102b4e" stroke-width="1.6"/><circle cx="43" cy="9" r="4" fill="#f5b51b" stroke="#102b4e" stroke-width="1.3"/></g>
+  <text x="850" y="343" class="label">reference shortlist</text>
+  <rect x="730" y="378" width="372" height="62" rx="18" class="row"/>
+  <g transform="translate(754,392)"><path d="M0 12 l28-12 l28 12 l-28 12 z" fill="#bce4fa" stroke="#102b4e" stroke-width="2"/><path d="M0 12 v22 l28 12 l28-12 V12" fill="#e8f3fc" stroke="#102b4e" stroke-width="2"/></g>
+  <text x="850" y="417" class="label">transparent asset board</text>
+  <rect x="730" y="452" width="372" height="82" rx="18" class="row"/>
+  <g transform="translate(770,477)"><circle cx="0" cy="17" r="15" fill="#f5d49e" stroke="#102b4e" stroke-width="2"/><circle cx="64" cy="17" r="15" fill="#f5d49e" stroke="#102b4e" stroke-width="2"/><circle cx="128" cy="17" r="15" fill="#f5d49e" stroke="#102b4e" stroke-width="2"/><path d="M15 17 H49 M79 17 H113" class="thinStroke" marker-end="url(#arrowNavy)"/></g>
+  <text x="850" y="505" class="label">ordered inputs</text><text x="850" y="528" class="small">I₁ → I₂ → … → Iₖ</text>
+  <rect x="790" y="570" width="252" height="40" rx="14" fill="#fff2db" stroke="#c76a0a" stroke-width="1.6"/><text x="916" y="597" class="formula" text-anchor="middle">G₀ = Gen(q, B, I₁:K, A)</text>
+
+  <!-- stage 4 generic icon row -->
+  <g transform="translate(1185,194)">
+    <rect x="0" y="15" width="66" height="48" rx="15" fill="#bce4fa" stroke="#102b4e" stroke-width="2.5"/><circle cx="22" cy="38" r="6" fill="#fff" stroke="#102b4e" stroke-width="2"/><circle cx="44" cy="38" r="6" fill="#fff" stroke="#102b4e" stroke-width="2"/><path d="M21 51 q11 9 22 0 M-8 33 h8 M66 33 h8" class="thinStroke"/><circle cx="33" cy="4" r="7" fill="#f5d49e" stroke="#102b4e" stroke-width="2"/><path d="M33 11 v8" class="thinStroke"/>
+    <path d="M99 0 h62 l14 14 v63 h-76 z" fill="#fff" stroke="#102b4e" stroke-width="2.5"/><path d="M161 0 v14 h14" class="thinStroke"/><path d="M116 34 l-10 10 l10 10 M144 34 l10 10 l-10 10 M139 29 l-9 30" class="thinStroke"/>
+    <path d="M235 15 l32-10 l32 10 v30 c0 20-14 29-32 38 c-18-9-32-18-32-38z" fill="#d5f2ef" stroke="#102b4e" stroke-width="2.5"/><path d="M251 42 l10 10 l21-24" class="iconStroke"/>
+  </g>
+  <rect x="1154" y="324" width="102" height="94" rx="14" fill="#ecfbfa" stroke="#0b8a86" stroke-width="1.8"/><text x="1205" y="355" class="small" text-anchor="middle">image</text><text x="1205" y="374" class="small" text-anchor="middle">model</text><text x="1205" y="393" class="small" text-anchor="middle">draft</text>
+  <rect x="1275" y="324" width="102" height="94" rx="14" fill="#ecfbfa" stroke="#0b8a86" stroke-width="1.8"/><text x="1326" y="355" class="small" text-anchor="middle">SVG /</text><text x="1326" y="374" class="small" text-anchor="middle">HTML</text><text x="1326" y="393" class="small" text-anchor="middle">repair</text>
+  <rect x="1396" y="324" width="102" height="94" rx="14" fill="#ecfbfa" stroke="#0b8a86" stroke-width="1.8"/><text x="1447" y="355" class="small" text-anchor="middle">visual</text><text x="1447" y="374" class="small" text-anchor="middle">audit</text>
+  <path d="M1256 371 H1270" class="localArrow"/><path d="M1377 371 H1391" class="localArrow"/>
+  <path d="M1447 424 V470 H1326 V424" class="feedback"/><text x="1385" y="496" class="small" text-anchor="middle" fill="#087b78">audit(Gₜ) → Δₜ → minimal repair</text>
+  <rect x="1190" y="570" width="282" height="40" rx="14" fill="#ecfbfa" stroke="#0b8a86" stroke-width="1.6"/><text x="1331" y="597" class="formula" text-anchor="middle">Gₜ₊₁ = Repair(Gₜ; Δₜ)</text>
+
+  <!-- main arrows -->
+  <path d="M344 370 H354" class="mainArrow"/><path d="M696 370 H706" class="mainArrow"/><path d="M1120 370 H1130" class="mainArrow"/>
+
+  <!-- output rail -->
+  <path d="M176 630 V676 H1366 V630" class="railLine"/>
+  <rect x="566" y="656" width="404" height="42" rx="18" fill="#fff" stroke="#102b4e" stroke-width="1.8"/><text x="768" y="678" class="rail">independent deliverables</text>
+  <path d="M292 676 V728" class="deliverArrow"/><path d="M768 676 V728" class="deliverArrow"/><path d="M1254 676 V728" class="deliverArrow"/>
+
+  <!-- deliverables -->
+  <rect x="22" y="738" width="510" height="260" rx="18" fill="#f8fbff" stroke="#2b78aa" stroke-width="2.2"/>
+  <rect x="22" y="738" width="510" height="66" rx="18" fill="#cfe5fa"/><rect x="22" y="786" width="510" height="18" fill="#cfe5fa"/>
+  <g transform="translate(56,753)"><rect x="0" y="0" width="62" height="38" rx="4" fill="#fff" stroke="#102b4e" stroke-width="2"/><path d="M5 32 L22 17 L34 26 L47 13 L57 32" fill="#86bfea" stroke="#102b4e" stroke-width="1.8"/><circle cx="48" cy="12" r="4" fill="#f5b51b" stroke="#102b4e" stroke-width="1.3"/><path d="M58 35 l22 22" class="thinStroke"/></g>
+  <text x="154" y="780" class="head">editable figure</text><rect x="398" y="752" width="90" height="38" rx="12" fill="#fff" stroke="#2b78aa" stroke-width="1.5"/><text x="443" y="779" class="formula" text-anchor="middle">G*</text>
+  <rect x="48" y="830" width="458" height="142" rx="12" fill="#fff" stroke="#2b78aa" stroke-width="1.4"/>
+  <g transform="translate(78,870)"><circle cx="34" cy="16" r="18" fill="#bce4fa" stroke="#102b4e" stroke-width="2"/><circle cx="18" cy="14" r="5" fill="#fff" stroke="#102b4e" stroke-width="1.6"/><circle cx="50" cy="14" r="5" fill="#fff" stroke="#102b4e" stroke-width="1.6"/><path d="M20 26 q14 12 28 0 M0 16 h14 M54 16 h14" class="thinStroke"/></g>
+  <path d="M152 887 H212" class="localArrow"/><circle cx="240" cy="887" r="12" fill="#bce4fa" stroke="#102b4e" stroke-width="2"/><rect x="268" y="875" width="22" height="24" rx="4" fill="#f5d49e" stroke="#102b4e" stroke-width="2"/><circle cx="318" cy="887" r="12" fill="#bce4fa" stroke="#102b4e" stroke-width="2"/><path d="M252 887 H264 M292 887 H306" class="thinStroke"/>
+  <rect x="346" y="850" width="58" height="36" rx="4" fill="#fff" stroke="#102b4e" stroke-width="2"/><path d="M354 879 h42 v-19" class="thinStroke"/><rect x="346" y="904" width="58" height="36" rx="4" fill="#fff" stroke="#102b4e" stroke-width="2"/><path d="M352 932 L368 916 L380 925 L392 912 L399 932" fill="#86bfea" stroke="#102b4e" stroke-width="1.5"/>
+
+  <rect x="548" y="738" width="440" height="260" rx="18" fill="#fffaf3" stroke="#c76a0a" stroke-width="2.2"/>
+  <rect x="548" y="738" width="440" height="66" rx="18" fill="#f5d49e"/><rect x="548" y="786" width="440" height="18" fill="#f5d49e"/>
+  <g transform="translate(580,750)"><path d="M0 10 h48 l16 16 v38 h-64 z" fill="#fff" stroke="#102b4e" stroke-width="2"/><path d="M48 10 v16 h16" class="thinStroke"/><line x1="12" y1="40" x2="50" y2="40" class="thinStroke"/><line x1="12" y1="54" x2="42" y2="54" class="thinStroke"/></g>
+  <text x="664" y="780" class="head">asset manifest</text><rect x="850" y="752" width="116" height="38" rx="12" fill="#fff" stroke="#c76a0a" stroke-width="1.5"/><text x="908" y="779" class="formula" text-anchor="middle">M_asset</text>
+  <rect x="574" y="830" width="388" height="142" rx="12" fill="#fff" stroke="#c76a0a" stroke-width="1.4"/>
+  <g transform="translate(600,850)"><rect x="0" y="0" width="52" height="34" rx="4" fill="#fff" stroke="#102b4e" stroke-width="2"/><path d="M6 28 L18 16 L28 24 L38 13 L47 28" fill="#86bfea" stroke="#102b4e" stroke-width="1.6"/><circle cx="39" cy="12" r="4" fill="#f5b51b" stroke="#102b4e" stroke-width="1.3"/><circle cx="22" cy="64" r="12" fill="#bce4fa" stroke="#102b4e" stroke-width="2"/><path d="M22 76 V92 M8 88 H36" class="thinStroke"/></g>
+  <line x1="680" y1="858" x2="928" y2="858" stroke="#b8c1cc" stroke-width="9" stroke-linecap="round"/><line x1="680" y1="888" x2="850" y2="888" stroke="#b8c1cc" stroke-width="9" stroke-linecap="round"/><line x1="680" y1="918" x2="920" y2="918" stroke="#b8c1cc" stroke-width="9" stroke-linecap="round"/><line x1="680" y1="948" x2="820" y2="948" stroke="#b8c1cc" stroke-width="9" stroke-linecap="round"/>
+
+  <rect x="1004" y="738" width="510" height="260" rx="18" fill="#f4fffe" stroke="#0b8a86" stroke-width="2.2"/>
+  <rect x="1004" y="738" width="510" height="66" rx="18" fill="#c5efeb"/><rect x="1004" y="786" width="510" height="18" fill="#c5efeb"/>
+  <g transform="translate(1038,752)"><rect x="0" y="8" width="62" height="42" rx="5" fill="#fff" stroke="#102b4e" stroke-width="2"/><path d="M12 24 h38 M12 36 h38" class="thinStroke"/><path d="M14 8 c0-14 34-14 34 0" class="thinStroke"/></g>
+  <text x="1136" y="780" class="head">audit record</text><rect x="1382" y="752" width="98" height="38" rx="12" fill="#fff" stroke="#0b8a86" stroke-width="1.5"/><text x="1431" y="779" class="formula" text-anchor="middle">R_audit</text>
+  <rect x="1030" y="830" width="458" height="142" rx="12" fill="#fff" stroke="#0b8a86" stroke-width="1.4"/>
+  <rect x="1060" y="856" width="136" height="82" rx="7" fill="#fff" stroke="#102b4e" stroke-width="2"/><circle cx="1080" cy="880" r="7" fill="#b8efe7" stroke="#102b4e" stroke-width="1.5"/><circle cx="1080" cy="904" r="7" fill="#b8efe7" stroke="#102b4e" stroke-width="1.5"/><circle cx="1080" cy="928" r="7" fill="#b8efe7" stroke="#102b4e" stroke-width="1.5"/><path d="M1100 880 h70 M1100 904 h70 M1100 928 h70" stroke="#b8c1cc" stroke-width="8" stroke-linecap="round"/>
+  <rect x="1240" y="854" width="20" height="20" rx="4" fill="#b8efe7" stroke="#102b4e" stroke-width="1.5"/><path d="M1244 864 l5 5 l9-11" class="thinStroke"/><line x1="1280" y1="864" x2="1452" y2="864" stroke="#b8c1cc" stroke-width="8" stroke-linecap="round"/><rect x="1240" y="898" width="20" height="20" rx="4" fill="#b8efe7" stroke="#102b4e" stroke-width="1.5"/><path d="M1244 908 l5 5 l9-11" class="thinStroke"/><line x1="1280" y1="908" x2="1452" y2="908" stroke="#b8c1cc" stroke-width="8" stroke-linecap="round"/><rect x="1240" y="942" width="20" height="20" rx="4" fill="#b8efe7" stroke="#102b4e" stroke-width="1.5"/><path d="M1244 952 l5 5 l9-11" class="thinStroke"/><line x1="1280" y1="952" x2="1452" y2="952" stroke="#b8c1cc" stroke-width="8" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,52 @@
+Create a polished publication-ready scientific workflow figure titled exactly "Domain-Directed Scientific Figure Generation".
+
+PRIMARY STYLE REFERENCE
+The first supplied image is the previous airy generated workflow figure. Use it as the primary reference for layout, spacing, line weight, white space, palette, floating icon rhythm, compact dashed rows, thin output rail, and the three independent deliverable cards. Preserve its visual lightness and balanced composition.
+
+SEMANTIC CORRECTION
+The final figure is a general-purpose scientific figure-generation skill overview. Do not copy domain-specific research objects from the style reference. In particular, do not show policy, trajectory, Judge, Rubric, reward, student, teacher, or agent-training objects as Stage 3 concepts. Use generic scientific-figure objects only.
+
+Use the second supplied image as a generic transparent icon vocabulary reference. Borrow only simple icons for corpus, paper, figure, asset board, prompt, draft, code, audit, manifest, and deliverables.
+
+CANVAS AND STYLE
+- Landscape 1536x1024, pure white background, no outer frame.
+- Airy flat editorial vector style, thin dark-navy outlines, generous white space.
+- Stage 1 and Stage 2 pale blue, Stage 3 pale amber, Stage 4 pale teal.
+- Four open numbered cards across the top, with floating icons and three light dashed content rows.
+- Three separate bottom deliverable cards with a thin output rail above them.
+- No gradients, glow, drop shadows, watermarks, decorative paragraphs, fake metrics, rankings, or unsupported claims.
+
+EXACT TEXT AND FORMULAS
+Use these exact labels.
+- Title: "Domain-Directed Scientific Figure Generation"
+- Stage 1: "Parse research task"
+- Stage 2: "Build domain corpus"
+- Stage 3: "Ground assets and prompt"
+- Stage 4: "Generate, repair, audit"
+- Stage 1 rows: "claims and entities", "figure type", "topology contract"
+- Stage 2 rows: "paper source bundles", "original figures", "caption and provenance"
+- Stage 3 rows: "reference shortlist", "transparent asset board", "ordered inputs"
+- Stage 4 boxes: "image model draft", "SVG / HTML repair", "visual audit"
+- Stage 3 icon labels: "corpus", "figure", "assets", "prompt"
+- Output rail: "independent deliverables"
+- Deliverables: "editable figure", "asset manifest", "audit record"
+
+Use only these formula chips.
+- `q → B = (V, E, Λ)`
+- `D_fig → I₁:K, A`
+- `G₀ = Gen(q, B, I₁:K, A)`
+- `Gₜ₊₁ = Repair(Gₜ; Δₜ)`
+- `audit(Gₜ) → Δₜ → minimal repair`
+- `G* · M_asset · R_audit`
+
+ARROW TOPOLOGY
+- Exactly three main horizontal arrows connect adjacent top cards from Stage 1 to Stage 2 to Stage 3 to Stage 4.
+- Stage 4 has exactly two local forward arrows from draft to repair to audit.
+- One dashed feedback arrow returns from visual audit to SVG / HTML repair and stays inside Stage 4.
+- A thin output rail labeled "independent deliverables" collects the final outputs.
+- Exactly three short downward arrows connect the rail to the three independent deliverable cards.
+- The output rail is an output collector, never a feedback loop or training path.
+- No arrow returns from deliverables to the workflow. No line crosses labels or icons.
+
+SEMANTIC RULE
+This is the general skill workflow. The corpus, figures, assets, prompt, draft, repair, audit, manifest, and deliverables are generic workflow objects. Do not introduce research-domain entities simply because they appeared in the style reference.

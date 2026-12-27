@@ -1,0 +1,184 @@
+---
+name: paper-figure-workflow
+description: Plan, generate, audit, and revise scientific method figures from a paper, method description, or existing figure. Use this when the user needs a publication-style workflow with a domain figure corpus, task-specific asset board, ordered reference inputs, detailed prompt, rendered figure, and traceable review record. Do not trigger for ordinary data plots, dashboard charts, or purely decorative illustrations.
+metadata:
+  short-description: Build and verify scientific method figures
+---
+
+# Paper figure workflow
+
+Use this skill when a research idea needs to become a trustworthy technical figure. The core pipeline is
+
+**domain figure corpus → task-specific asset board → ordered reference inputs → detailed prompt → generated or deterministic render → visual audit → minimal repair**
+
+A single text prompt is not a complete run. The reference packet and asset roles are part of the figure specification.
+
+## Workflow overview
+
+![Domain-directed scientific figure generation workflow](references/workflow-overview-generic-generated-v6.png)
+
+The overview figure is itself produced with this workflow. Its layout and visual rhythm follow the supplied airy workflow reference, and its final visual overview uses a generated image with a cleaned generic asset board. Its nodes use generic scientific-figure objects such as corpus, figure, assets, prompt, draft, repair, audit, and deliverables. Domain-specific papers remain reference material and are not copied into the generic overview. The formula chips define the task brief, corpus and asset mapping, draft generation, and audit repair loop. The arrows follow an explicit contract with three stage-to-stage arrows, one local audit feedback arrow, and an independent-deliverables output rail. Use the generated overview as the default skill image. Keep the editable SVG/HTML source only as a backup for exact text, formula, and arrow typesetting. Do not use the manual redraw as the default overview. The image is a visual overview. Use the text stages below as the executable specification.
+
+## Operating principles
+
+- Treat the paper or method description as the source of facts. Treat reference figures as evidence about visual grammar, not as a source for new claims.
+- Separate research meaning, figure structure, visual style, and rendering implementation.
+- Keep proposed, implemented, illustrative, and measured elements distinguishable.
+- Preserve an editable source whenever the figure contains exact text, equations, counts, or causal connections.
+- Do not mechanically reuse a prior example's number of panels, branches, matrix shape, or labels. Reuse only the abstraction that remains true for the new material.
+- Never invent a result, metric, arrow, feedback loop, data value, or citation to make a composition look complete.
+- Do not paste API keys from chat into commands or files. Use protected local configuration and record only the selected route and sanitized status.
+
+## Inputs and first pass
+
+Accept any combination of the following
+
+- a paper PDF, title, DOI, arXiv identifier, or local paper folder
+- a method section, research note, or user-provided draft
+- an existing figure that needs correction or reconstruction
+- target venue, page size, language, output format, and editable-source requirements
+- reference figures or a visual style request
+
+Read the source before choosing a diagram type. Extract the research question, actors, objects, states, inputs, outputs, comparisons, feedback loops, exceptions, and quantities that must remain exact. Record where each non-obvious item came from.
+
+## Stage 1. Build a domain figure corpus
+
+When the task is a new method figure or the user expects a style close to a research subfield, build a corpus before writing the final prompt.
+
+1. Gather relevant local PDFs first. Add public papers only when the user authorizes external retrieval or the local collection is insufficient.
+2. Index pages containing Figure, Fig., or equivalent caption markers. Keep paper id, version, PDF page, figure label, source path, and a short caption snippet.
+3. Resolve the highest-fidelity figure source before rendering. Use this order
+   - the paper's original figure file from the arXiv source bundle, repository, or author supplement
+   - the embedded figure object extracted from the PDF without rasterizing the surrounding page
+   - a verified tight crop from a rendered PDF page
+   - a full-page render only as an index and audit artifact
+   Record which level was used and keep the source checksum when possible.
+4. Render candidate pages and create a contact sheet for human screening. A full page is an index artifact. Never pass an entire page to the image model as a figure reference when an original figure, embedded extraction, or tight crop is available.
+5. If extraction is unavailable, crop the actual figure region with its visible edges and panel boundaries. Preserve the original page alongside the extracted image or crop so it can be checked against its caption and neighboring text.
+5. Classify each candidate by structural role. Useful classes include method pipeline, parallel comparison, trajectory or state transition, rubric or checklist, reward matrix, evidence chain, scorecard, icon sheet, and typography or color reference.
+6. Shortlist a small, diverse packet. Use structure references for topology, style references for visual grammar, and asset references for reusable objects. Record what each item contributes and what must be excluded.
+
+A good packet usually contains three to eight structural references and four to twelve task-relevant assets. It should be large enough to anchor the design and small enough that each input has a clear role.
+
+Use [references/figure-corpus.md](references/figure-corpus.md) for the manifest and screening rules. The helper [scripts/build_figure_corpus.py](scripts/build_figure_corpus.py) can index local PDFs, render candidate pages, and build a contact sheet without deleting source files. Run [scripts/extract_figure_assets.py](scripts/extract_figure_assets.py) before cropping so original source files and PDF-embedded image objects are inventoried first.
+
+## Stage 2. Make a task-specific asset board
+
+Do not ask the image model to invent every icon in the final figure. Build a compact reusable board for the current task.
+
+- collect generic objects such as corpus, paper, figure, asset board, prompt, draft, code, audit, checklist, manifest, and deliverable symbols. Add domain-specific objects only when the target figure requires them
+- use one visual language for repeated objects across panels
+- keep whole-cell references and tight crops distinct
+- mark each asset as `structure`, `style`, `icon`, `content`, or `do-not-copy`
+- write one line for every asset with its id, source, intended role, borrowed property, excluded property, and input order
+- generate a generic asset board when the domain lacks suitable assets, then crop the board into task inputs
+- clean generated boards before reuse. Remove low-alpha halos, repair boundary clipping, tight-crop each primitive, preserve transparent padding, and write a manifest with hashes. Use [scripts/clean_generated_asset_board.py](scripts/clean_generated_asset_board.py) when its grid assumptions match the board.
+- use code or typesetting for exact formulas, arrows, numbers, and labels
+
+The asset board is a reusable intermediate artifact. It is separate from the final figure and should not contain unsupported claims.
+
+## Stage 3. Plan the figure
+
+Create a compact figure brief before rendering. It should contain
+
+- one-sentence message
+- intended reader and delivery size
+- reading direction
+- main objects and their roles
+- every arrow with its origin, action, and destination
+- conditions that are parallel, selected, frozen, optional, or evaluated independently
+- labels and formulas that must be exact
+- elements that are forbidden because they imply an unsupported relationship
+- the proposed source format and final export format
+
+Choose the smallest diagram family that answers the reader's question. Common choices include a method pipeline, parallel comparison, controlled evaluation, mechanism diagram, state transition, matrix, or scorecard. Split a crowded figure into panels only when each panel has a clear job.
+
+Read [references/wireframe-template.md](references/wireframe-template.md) before choosing a diagram family. A brief is incomplete until the parallel alternatives and forbidden serial connections are explicit.
+
+## Stage 4. Write the ordered prompt package
+
+Create three linked files
+
+1. `figure_brief.md` for claims, topology, exact content, and forbidden paths
+2. `ordered_inputs.json` for every reference and asset in the exact order sent to the image tool
+3. `prompt_vN.txt` for the self-contained generation request
+
+For every input in `ordered_inputs.json`, record
+
+- `order`
+- `id`
+- `path`
+- `role`
+- `borrow`
+- `exclude`
+- `sha256`
+
+The prompt must include
+
+- exact title and language
+- canvas ratio, background, palette, line treatment, and typography
+- panel layout and reading order
+- node labels and arrow directions
+- exact formulas and symbols
+- the role of every supplied reference and asset
+- prohibited paths, invented metrics, decorative text, shadows, gradients, watermarks, and clipping
+- the editable or post-processing step that will correct generated text if needed
+
+Split the prompt into semantic, topology, visual, exact-content, negative-constraint, and post-processing sections. Coordinates, endpoint rules, relative sizes, line widths, and layer order should be explicit for difficult diagrams.
+
+Keep the prompt tied to the figure brief. Do not paste a historical request as a default.
+
+## Stage 5. Choose a renderer and route
+
+Use a hybrid route by default for scientific method diagrams
+
+- use the image generation tool for a visual draft, style exploration, and rough icon language
+- use HTML/CSS, SVG, Mermaid, or Python for exact text, formulas, arrows, matrices, and final geometry
+- combine generated visual assets with a deterministic layout when the model cannot reliably place exact content
+
+When several private image routes are configured, query model availability first. Rank routes by task compatibility, available credit when the provider exposes it, recent health, cost, and latency. A route with more credit is preferred only after it supports the requested model and output shape. Stop after the first successful route unless the user requests a comparison. Record the route name, model, status, and latency without recording keys.
+
+If a route fails, distinguish authentication, quota, timeout, model support, and content errors. Do not retry an exhausted route repeatedly. Fall back to the deterministic source and keep the failure in the run record.
+
+## Stage 6. Visual audit and revision
+
+Inspect the actual rendered image at its delivery size. A text-only review is insufficient. First describe what a reader would infer from the image without consulting the prompt. Then compare that reading with the figure brief and source evidence.
+
+Check these failure classes
+
+- topology and arrow direction
+- unintended sequential reading between parallel alternatives
+- a selector or update shown outside its allowed branch
+- leakage of hidden or post-hoc information into a blind stage
+- formulas, units, symbols, and label spelling
+- whether the style matches the selected reference packet rather than a generic template
+- panel alignment, whitespace, contrast, and legibility
+- crop, clipping, duplicate nodes, stray lines, and unsupported visual claims
+
+For each defect, record location, actual reading, required reading, minimal repair, and whether the repair changes the prompt, source, asset, or layout. If the same topology error survives two generated drafts, move that relationship into a deterministic editable source instead of relying on more prompt wording.
+
+Stop when the figure brief passes at the target size and every remaining uncertainty is clearly marked. Do not claim pixel identity with a reference image or scientific validation from visual polish.
+
+## Deliverables and record
+
+Return the items that the user asked for and keep the following when this is a research or handoff task
+
+- domain corpus manifest and screened reference shortlist
+- task-specific asset board and asset manifest
+- figure brief and claim-to-evidence map
+- ordered input list with roles and hashes
+- versioned prompt or source file
+- rendered figure in the requested format
+- visual audit with pass, defect, and repair entries
+- a short handoff note describing assumptions, unresolved items, route selection, and how to rerun the workflow
+
+Store the record next to the figure when possible. Include tool and model names, timestamps, source paths, output paths, and whether the image was visually inspected. Do not delete earlier drafts or source material without explicit user confirmation.
+
+## Supporting references
+
+Read [references/figure-corpus.md](references/figure-corpus.md) for corpus construction and screening. Read [references/wireframe-template.md](references/wireframe-template.md) before choosing a layout. Read [references/prompt-schema.md](references/prompt-schema.md) when composing a generated-image request. Read [references/audit-checklist.md](references/audit-checklist.md) when reviewing a rendered figure. Read [references/workflow-record.md](references/workflow-record.md) when a repeatable handoff or experiment record is needed.
+
+
+
+
+

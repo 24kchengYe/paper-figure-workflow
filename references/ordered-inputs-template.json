@@ -1,0 +1,24 @@
+{
+  "figure_id": "FIGURE_ID",
+  "version": "v1",
+  "inputs": [
+    {
+      "order": 1,
+      "id": "REF_LAYOUT_01",
+      "path": "path/to/cropped_reference.png",
+      "role": "structure",
+      "borrow": "parallel two-column layout and scorecard placement",
+      "exclude": "all source labels, numbers, and arrows that are not in the new method",
+      "sha256": ""
+    },
+    {
+      "order": 2,
+      "id": "ASSET_TRAJECTORY_01",
+      "path": "path/to/asset_board_crop.png",
+      "role": "asset",
+      "borrow": "trajectory strip icon language",
+      "exclude": "source-specific wording and unsupported claims",
+      "sha256": ""
+    }
+  ]
+}
