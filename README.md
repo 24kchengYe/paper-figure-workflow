@@ -6,7 +6,7 @@ The default overview uses a generated airy layout with generic scientific-figure
 
 ## Default overview
 
-![Default scientific figure workflow](references/workflow-overview-generic-generated-v6.png)
+![Default scientific figure workflow](https://raw.githubusercontent.com/24kchengYe/paper-figure-workflow/main/references/workflow-overview-generic-generated-v6.png)
 
 The generated PNG is the default visual overview. The SVG and HTML files under `sources/` are precision-layout backups for exact text, formulas, and arrows.
 
@@ -49,3 +49,4 @@ research task
 ## Scope and provenance
 
 The default image, prompt, generation record, and audit record are versioned together. The repository contains workflow assets and source templates. It does not contain the private paper corpus used during local experiments, API keys, or private gateway configuration.
+
