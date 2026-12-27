@@ -9,7 +9,7 @@ metadata:
 
 Use this skill when a research idea needs to become a trustworthy technical figure. The core pipeline is
 
-**domain figure corpus → task-specific asset board → ordered reference inputs → detailed prompt → generated or deterministic render → visual audit → minimal repair**
+**source evidence ledger → domain figure corpus → task-specific asset board → ordered reference inputs → detailed prompt → generated draft → deterministic exact render → visual audit → minimal repair**
 
 A single text prompt is not a complete run. The reference packet and asset roles are part of the figure specification.
 
@@ -95,6 +95,12 @@ Choose the smallest diagram family that answers the reader's question. Common ch
 
 Read [references/wireframe-template.md](references/wireframe-template.md) before choosing a diagram family. A brief is incomplete until the parallel alternatives and forbidden serial connections are explicit.
 
+## Stage 3A. Lock exact content to source evidence
+
+Before writing the final prompt, build a source-locked content ledger for every formula, number, unit, dataset name, count, title, and claim that must be exact. Record the verbatim transcription, normalized display form, source path, source locator, source checksum, and verification status. Read [references/content-provenance.md](references/content-provenance.md) for the ledger fields.
+
+Do not infer a formula, value, metric, or causal claim from a reference image. A reference image supplies visual grammar and object vocabulary. It does not supply scientific content for the new figure. Mark unresolved items as `needs_review` or `missing`, leave them out, show a placeholder, or request the source. Link each exact item in the figure brief and prompt to its ledger id.
+
 ## Stage 4. Write the ordered prompt package
 
 Create three linked files
@@ -133,8 +139,14 @@ Keep the prompt tied to the figure brief. Do not paste a historical request as a
 Use a hybrid route by default for scientific method diagrams
 
 - use the image generation tool for a visual draft, style exploration, and rough icon language
-- use HTML/CSS, SVG, Mermaid, or Python for exact text, formulas, arrows, matrices, and final geometry
+- use HTML/CSS, SVG, Mermaid, LaTeX, or Python for exact text, formulas, arrows, matrices, axes, and final geometry
 - combine generated visual assets with a deterministic layout when the model cannot reliably place exact content
+
+## Stage 5A. Run the deterministic exact-render pass
+
+After the visual draft, create the exact editable source from the content ledger and figure brief. Replace every exact label, formula, number, unit, title, and arrow with source-controlled text and geometry. Keep the generated draft and exact-render output as separate artifacts. Render the editable source at the delivery size and verify arrowheads, text, formulas, clipping, and independent branches. Read [references/exact-rendering.md](references/exact-rendering.md) for the pass and stop rule.
+
+If a topology or text defect survives two generated drafts, move that element into the deterministic source instead of adding more prompt wording. The exact-render pass fixes transcription and geometry. Source evidence still controls scientific validity.
 
 When several private image routes are configured, query model availability first. Rank routes by task compatibility, available credit when the provider exposes it, recent health, cost, and latency. A route with more credit is preferred only after it supports the requested model and output shape. Stop after the first successful route unless the user requests a comparison. Record the route name, model, status, and latency without recording keys.
 
@@ -150,7 +162,7 @@ Check these failure classes
 - unintended sequential reading between parallel alternatives
 - a selector or update shown outside its allowed branch
 - leakage of hidden or post-hoc information into a blind stage
-- formulas, units, symbols, and label spelling
+- formulas, units, symbols, and label spelling against the source-locked content ledger
 - whether the style matches the selected reference packet rather than a generic template
 - panel alignment, whitespace, contrast, and legibility
 - crop, clipping, duplicate nodes, stray lines, and unsupported visual claims
@@ -168,7 +180,8 @@ Return the items that the user asked for and keep the following when this is a r
 - figure brief and claim-to-evidence map
 - ordered input list with roles and hashes
 - versioned prompt or source file
-- rendered figure in the requested format
+- generated draft and deterministic exact-rendered figure in the requested format
+- source-locked content ledger and exact-render manifest
 - visual audit with pass, defect, and repair entries
 - a short handoff note describing assumptions, unresolved items, route selection, and how to rerun the workflow
 
@@ -176,7 +189,7 @@ Store the record next to the figure when possible. Include tool and model names,
 
 ## Supporting references
 
-Read [references/figure-corpus.md](references/figure-corpus.md) for corpus construction and screening. Read [references/wireframe-template.md](references/wireframe-template.md) before choosing a layout. Read [references/prompt-schema.md](references/prompt-schema.md) when composing a generated-image request. Read [references/audit-checklist.md](references/audit-checklist.md) when reviewing a rendered figure. Read [references/workflow-record.md](references/workflow-record.md) when a repeatable handoff or experiment record is needed.
+Read [references/figure-corpus.md](references/figure-corpus.md) for corpus construction and screening. Read [references/wireframe-template.md](references/wireframe-template.md) before choosing a layout. Read [references/prompt-schema.md](references/prompt-schema.md) when composing a generated-image request. Read [references/audit-checklist.md](references/audit-checklist.md) when reviewing a rendered figure. Read [references/workflow-record.md](references/workflow-record.md) when a repeatable handoff or experiment record is needed. Read [references/content-provenance.md](references/content-provenance.md) for exact-content extraction and [references/exact-rendering.md](references/exact-rendering.md) for the deterministic final pass.
 
 
 

@@ -5,7 +5,7 @@ This is the default Codex skill for scientific figure generation. Use it first f
 
 A reusable Codex skill for planning, generating, auditing, and revising publication-style scientific method figures.
 
-The default overview uses a generated airy layout with generic scientific-figure objects. Domain-specific paper references can guide visual language, while the final skill overview remains generic.
+The default overview uses a generated airy layout with generic scientific-figure objects. Domain-specific paper references can guide visual language, while the final skill overview remains generic. Exact content now passes through a source-evidence ledger before prompting, and exact labels, formulas, and arrows pass through a deterministic SVG/HTML render before the final audit.
 
 ## Default overview
 
@@ -33,7 +33,7 @@ The main skill specification is [SKILL.md](SKILL.md).
 - `audits/skill_workflow_audit_generic_generated_v6.md`
 - `sources/paper_figure_workflow_generic_airy_v6.svg`
 - `sources/paper_figure_workflow_generic_airy_v6.html`
-- figure-corpus, prompt, wireframe, audit, and workflow-record references
+- figure-corpus, source-provenance, exact-rendering, prompt, wireframe, audit, and workflow-record references
 - helper scripts for corpus construction, figure extraction, classification, asset manifests, and asset-board cleaning
 
 ## Workflow summary
@@ -42,9 +42,10 @@ The main skill specification is [SKILL.md](SKILL.md).
 research task
   → domain figure corpus
   → task-specific asset board
+  → source-locked content ledger
   → ordered references and prompt
   → generated visual draft
-  → SVG/HTML repair
+  → deterministic SVG/HTML exact render
   → visual audit
   → editable figure + asset manifest + audit record
 ```
