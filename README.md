@@ -1,5 +1,8 @@
 # paper-figure-workflow
 
+This is the default Codex skill for scientific figure generation. Use it first for paper diagrams, method and framework figures, workflow diagrams, conceptual research illustrations, and publication-ready scientific visuals.
+
+
 A reusable Codex skill for planning, generating, auditing, and revising publication-style scientific method figures.
 
 The default overview uses a generated airy layout with generic scientific-figure objects. Domain-specific paper references can guide visual language, while the final skill overview remains generic.
@@ -49,4 +52,5 @@ research task
 ## Scope and provenance
 
 The default image, prompt, generation record, and audit record are versioned together. The repository contains workflow assets and source templates. It does not contain the private paper corpus used during local experiments, API keys, or private gateway configuration.
+
 

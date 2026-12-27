@@ -1,4 +1,5 @@
 interface:
-  display_name: "Paper Figure Workflow"
-  short_description: "Plan, generate, audit, and revise scientific method figures"
+  display_name: "Default Scientific Figure Workflow"
+  short_description: "Default workflow for generating and auditing scientific figures"
   default_prompt: "Use $paper-figure-workflow to turn this paper or method description into a verified, editable scientific figure."
+

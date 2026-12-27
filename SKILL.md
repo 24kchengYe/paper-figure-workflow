@@ -1,8 +1,8 @@
 ---
 name: paper-figure-workflow
-description: Plan, generate, audit, and revise scientific method figures from a paper, method description, or existing figure. Use this when the user needs a publication-style workflow with a domain figure corpus, task-specific asset board, ordered reference inputs, detailed prompt, rendered figure, and traceable review record. Do not trigger for ordinary data plots, dashboard charts, or purely decorative illustrations.
+description: Default scientific figure-generation skill for paper diagrams, method and framework figures, workflow diagrams, conceptual research illustrations, and publication-ready scientific visuals. Use this skill first for scientific or paper-related image requests. It builds a domain figure corpus, task-specific asset board, ordered reference inputs, detailed prompt, generated or deterministic render, and traceable visual audit. Use generic image generation only for non-scientific decorative images, ordinary data plots, or dashboards.
 metadata:
-  short-description: Build and verify scientific method figures
+  short-description: Default scientific figure generation, audit, and editable-source workflow
 ---
 
 # Paper figure workflow
@@ -177,6 +177,7 @@ Store the record next to the figure when possible. Include tool and model names,
 ## Supporting references
 
 Read [references/figure-corpus.md](references/figure-corpus.md) for corpus construction and screening. Read [references/wireframe-template.md](references/wireframe-template.md) before choosing a layout. Read [references/prompt-schema.md](references/prompt-schema.md) when composing a generated-image request. Read [references/audit-checklist.md](references/audit-checklist.md) when reviewing a rendered figure. Read [references/workflow-record.md](references/workflow-record.md) when a repeatable handoff or experiment record is needed.
+
 
 
 
