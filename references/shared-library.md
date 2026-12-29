@@ -20,9 +20,9 @@ python scripts/figure_library.py status
 
 ```powershell
 python scripts/figure_library.py search --kind paper --query "evaluation"
-python scripts/figure_library.py search --collection "大模型后训练与评测" --kind figure --family quantitative --limit 10 --save "$job/search.json"
-python scripts/figure_library.py search --collection "独立图例与图元" --kind figure --family quantitative
-python scripts/figure_library.py search --collection "独立图例与图元" --kind asset
+python scripts/figure_library.py search --collection "大模型后训练" --kind figure --family quantitative --limit 10 --save "$job/search.json"
+python scripts/figure_library.py search --collection "单独收录的参考图" --kind figure --family quantitative
+python scripts/figure_library.py search --collection "透明图标" --kind asset
 python scripts/figure_library.py search --kind asset --query "axis" --save "$job/asset-search.json"
 ```
 
@@ -30,15 +30,16 @@ python scripts/figure_library.py search --kind asset --query "axis" --save "$job
 
 ### 每份文件只有一个归属
 
-按收集来源确定 `collection`，填一个名称。各资料集并列，互不包含。例子如下。
+按收集来源确定 `collection`，名称直接写研究主题或实物名称。各资料集并列，互不包含。每个名称只写一个概念，避免并列拼接。例子如下。
 
 | 来源 | 归档规则 |
 |---|---|
-| 大模型后训练与评测 | 这组研究的论文、配图和综述重绘图。即使拿来参考布局，仍随原文存放 |
-| 图表自动生成与复现 | 研究如何生成、还原或评估图表的论文及其配图 |
-| 独立图例与图元 | 单独收集的参考图和素材，包括从外部选取的示例与自制图元 |
+| 大模型后训练 | 后训练研究收集的论文、相关评测文献、综述配图。随论文提取的图始终跟随原文 |
+| 图表自动生成 | 研究如何生成、还原或评估图表的论文及其配图 |
+| 单独收录的参考图 | 按单张选入的完整图片，记录出处、借鉴点。若已关联库内论文，随论文归档 |
+| 透明图标 | 可单独放入新图的透明背景图标 |
 
-先查对应文献集，再单独查图例和素材。用 `--query` 查跨集关键词，用 `--family` 查图型。学科、研究问题、方法和应用场景放在 tags。图型用 method、taxonomy、quantitative、spatial、mixed 或 unclassified。旧版 domain、topic 和 reuse 只作搜索线索。
+先查对应文献集，再按需查单张参考图或透明图标。“图例”专指图中解释颜色、符号含义的部分。用 `--query` 查跨集关键词，用 `--family` 查图型。学科、研究问题、方法、应用场景放在 tags。图型用 method、taxonomy、quantitative、spatial、mixed 或 unclassified。旧版 domain、topic 和 reuse 只作搜索线索。
 
 新研究项目优先沿用现有来源，确有独立来源时才增加并列资料集。不得按任务文件夹或“研究大类／子方向”拆出多重归属。相同哈希已有归属时，沿用该名称登记新出处。旧库缺少归属的文件会显示为“未分配”，可核对出处后按已有哈希补登。核对各组文件数之和等于全库总数，任意两组的哈希交集为空。
 
@@ -63,7 +64,7 @@ python scripts/figure_library.py search --kind asset --query "axis" --save "$job
     "figure": "Figure 2",
     "level": "original_source",
     "family": "quantitative",
-    "collection": "大模型后训练与评测",
+    "collection": "大模型后训练",
     "tags": ["分面", "共享刻度", "后训练方法"]
   }
 ]

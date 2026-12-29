@@ -66,7 +66,7 @@ dialog::backdrop{background:#0a221fc0}
 <main><aside>
 <h2>资料来源 <span id="total"></span></h2><div id="collections"></div>
 <button id="all">查看全库</button>
-<hr><p>每个文件只归一处。论文配图跟随原论文，单独收集的图例和图元另存。</p>
+<hr><p>论文配图随原文归档。单独收录的参考图可借鉴构图，透明图标可放入新图。</p>
 <p>评测任务只查冻结清单。</p></aside>
 <section><nav id="kinds"></nav><div class="line"><strong id="count" aria-live="polite"></strong><select id="family" aria-label="图型"></select><select id="level" aria-label="提取方式"></select><select id="tag" aria-label="标记"></select><button id="reset">重置</button></div>
 <div id="results"></div><div class="pages"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div></section></main>
@@ -78,10 +78,10 @@ const describe=x=>x.collection;
 const names=[...new Set(all.map(x=>x.collection))].sort((a,b)=>all.filter(x=>x.collection===b).length-all.filter(x=>x.collection===a).length);
 $('total').textContent='共 '+all.length+' 份';
 const counts=new Map(names.map(n=>[n,all.filter(x=>x.collection===n).length]));
-const aliases={ai:'人工智能','educational-measurement':'教育测量','llm-posttraining':'后训练方法',evaluation:'评分与评审','agent-evaluation':'智能体评测','scientific-figure':'科研绘图生成','machine-learning':'机器学习'};
-const fam={'':'全部图型',method:'框架与方法',taxonomy:'分类与比较',quantitative:'统计与数值',spatial:'空间与地图',mixed:'混合图',unclassified:'待分类',any:'不限图型'};
-const lev={'':'提取方式',arxiv_source:'作者源文件',pdf_embedded:'PDF 内嵌',original_source:'作者原图',tight_crop:'精确裁剪',curated:'选录图例',local_diagram:'综述重绘',transparent_icon:'透明单体',pdf:'论文全文',code:'代码',component:'组件'};
-const kinds={figure:'参考图',paper:'论文',asset:'素材'}, shortcuts={'历史选图':'历史选图','已纠正':'错配修正','补录':'新补全文及图','综述选图':'综述选图','外部图例':'外部图例'};
+const aliases={ai:'人工智能','educational-measurement':'教育测量','llm-posttraining':'后训练方法',evaluation:'模型评审','agent-evaluation':'智能体评测','scientific-figure':'科研绘图生成','machine-learning':'机器学习'};
+const fam={'':'全部图型',method:'方法图',taxonomy:'分类图',quantitative:'统计图',spatial:'空间图',mixed:'混合图',unclassified:'待分类',any:'不限图型'};
+const lev={'':'提取方式',arxiv_source:'作者源文件',pdf_embedded:'PDF 内嵌',original_source:'作者原图',tight_crop:'精确裁剪',curated:'人工选图',local_diagram:'综述重绘',transparent_icon:'透明单体',pdf:'论文全文',code:'代码',component:'组件'};
+const kinds={figure:'参考图',paper:'论文',asset:'素材'}, shortcuts={'历史选图':'历史选图','已纠正':'错配修正','补录':'补录','综述选图':'综述选图','外部选图':'外部选图'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const opts=(obj)=>Object.entries(obj).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('');
 $('family').innerHTML=opts(fam);$('level').innerHTML=opts(lev);
@@ -165,6 +165,10 @@ function route(){
  const p=new URLSearchParams(location.hash.slice(1));clearSome();
  kind=Object.hasOwn(kinds,p.get('kind'))?p.get('kind'):'figure';
  collection=p.get('collection')||'';
+ if(collection&&!counts.has(collection)){
+  const former={'大模型后训练与评测':'大模型后训练','图表自动生成与复现':'图表自动生成','独立图例与图元':kind==='asset'?'透明图标':'单独收录的参考图'};
+  if(Object.hasOwn(former,collection)&&counts.has(former[collection]))collection=former[collection];
+ }
  $('tag').value=p.get('tag')||'';$('family').value=p.get('family')||'';
  // Older topic links are searches, never additional collections.
  $('q').value=p.get('q')||p.get('topic')||p.get('domain')||'';

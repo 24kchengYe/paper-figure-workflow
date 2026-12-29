@@ -1,6 +1,6 @@
 # paper-figure-workflow
 
-普通任务先按来源查本机共享库，再按关键词和图型筛选，另查独立图例与图元。每份文件只归入一个资料集，保留全部出处。只补缺少的材料。第一次确认补充方向，第二次查看实际选图、素材和提示词。主图使用已授权的图像 API。两次都由用户在对话中决定。助手处理版本校验。详见[操作步骤](references/preparation.md)和[按图型建库提示词](references/figure-family-prompts.md)。
+普通任务先按来源查本机共享库，再按关键词、图型筛选。另查单独收录的参考图、透明图标。每份文件只归入一个资料集，保留全部出处。只补缺少的材料。第一次确认补充方向，第二次查看实际选图、素材和提示词。主图使用已授权的图像 API。两次都由用户在对话中决定。助手处理版本校验。详见[操作步骤](references/preparation.md)和[按图型建库提示词](references/figure-family-prompts.md)。
 
 Each project selects from one shared local catalogue. Benchmarks retrieve only from their own frozen allowlists. Confirm the direction before collection, then review actual materials before API generation. Preserve the audited generated main image and use SVG/HTML as an optional precision backup.
 
@@ -10,9 +10,9 @@ Each project selects from one shared local catalogue. Benchmarks retrieve only f
 
 ```powershell
 python scripts/figure_library.py status
-python scripts/figure_library.py search --collection "大模型后训练与评测" --kind figure --family method
-python scripts/figure_library.py search --collection "独立图例与图元" --kind figure
-python scripts/figure_library.py search --kind asset
+python scripts/figure_library.py search --collection "大模型后训练" --kind figure --family method
+python scripts/figure_library.py search --collection "单独收录的参考图" --kind figure
+python scripts/figure_library.py search --collection "透明图标" --kind asset
 ```
 
 同一文件可归属多个领域。库根的 `index.html` 可离线浏览。配置、论文、图元、索引和评测数据均留在本机。普通任务使用检索记录，评测任务使用独立许可清单。两种模式均在准备和调用前检查。

@@ -410,7 +410,7 @@ def export(root, rows):
         entry = dict(row)
         entry["origins"] = [{k: v for k, v in a.items() if k != "origin"} for a in row["origins"]]
         public.append(entry)
-    notes = '<a href="library-notes.html">归档与隔离 ↗</a>' if (root / "library-notes.html").is_file() else ""
+    notes = '<a href="library-notes.html">归档说明 ↗</a>' if (root / "library-notes.html").is_file() else ""
     data = encode(public).replace("<", r"\u003c")
     (root / "index.html").write_text(load(template).replace("__NOTES__", notes).replace("__CATALOG__", data), encoding="utf-8")
 
