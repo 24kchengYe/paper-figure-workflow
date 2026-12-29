@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<title>Zotero 文献 · 科研绘图资料库</title>
+<style>
+:root{--bg:#f4f5f2;--ink:#192e2a;--muted:#546561;--line:#d9dfdb;--green:#006353;--lite:#dfefe9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI","Microsoft YaHei",Arial,sans-serif}
+button,a,select,input{font:inherit;color:inherit}button,select,summary{cursor:pointer}a{color:var(--green);text-underline-offset:4px}
+button{border:none;background:transparent;padding:0}button:hover,a:hover{color:#007c66}
+:focus-visible{outline:3px solid #da9034;outline-offset:2px}
+header{background:var(--ink);color:white;padding:0 3vw;display:flex;align-items:center;gap:24px;min-height:76px}
+h1{display:flex;align-items:center;font-size:22px;letter-spacing:.5px;margin:0;gap:13px}
+header svg{width:30px;height:33px}header label{flex:1;max-width:630px;margin:auto;position:relative}
+input{background:#fff;color:var(--ink);border:0;width:100%;padding:10px 40px 10px 14px;border-radius:6px}
+kbd{position:absolute;right:13px;top:9px;color:#63716c;border:1px solid var(--line);padding:0 6px;border-radius:4px}
+header a,header a:hover{color:white;font-size:15px}
+main{display:grid;grid-template-columns:minmax(275px,22%) minmax(0,1fr);gap:32px;margin:auto;padding:26px 3vw 50px;max-width:1920px}
+aside{position:sticky;top:14px;max-height:calc(100vh - 30px);overflow:auto;scrollbar-width:thin;align-self:start;padding:2px 6px 4px 0}
+summary{font-size:14px;font-weight:600}#folders>summary{padding:4px 10px 10px;color:var(--muted)}
+aside p{font-size:13px;color:var(--muted);margin:16px 10px;line-height:1.8}
+.row{display:flex;align-items:center;min-height:40px;border-radius:5px}
+.row:hover{background:#e7ede8}.row.current{background:#dcebe4;color:#005747;font-weight:650;box-shadow:inset 3px 0 var(--green)}
+.row .pick{flex:1;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;padding:9px 10px 9px 3px;overflow-wrap:anywhere}
+.row .arrow,.stub{width:28px;flex:none}.row .arrow{height:38px;font-size:21px;line-height:1}
+.arrow[aria-expanded=true]{transform:rotate(90deg)}
+.row b,#count b{font:500 13px Consolas,monospace;color:var(--muted)}
+#special{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
+#special .pick{padding-left:12px}.branch{margin-left:13px;border-left:1px solid var(--line);font-size:14px}
+.heading,.filters,.pages,.data,.ops{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.heading{border-bottom:1px solid #cdd7d0;padding:0 0 13px;justify-content:space-between}
+h2{font-size:21px;line-height:1.35;margin:0;overflow-wrap:anywhere}.heading small{font-size:13px;color:var(--muted)}
+.filters{gap:9px;padding:15px 0;font-size:14px}
+#count{margin-right:auto;font-variant-numeric:tabular-nums}#count b{font-size:14px}
+select,.pages button,.ops a{background:white;border:1px solid #cbd4ce;border-radius:5px;padding:7px 10px;max-width:100%}
+#reset{color:var(--green);padding:6px}
+#results{border:1px solid var(--line);border-radius:8px;background:white}
+article{padding:17px 21px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;overflow-wrap:anywhere}
+article+article{border-top:1px solid #e3e9e5}article:hover{background:#fcfefc}
+.data,.meta,.where,.ops,#empty{font-size:13px;color:var(--muted)}.data{gap:7px 12px}
+.data time{font-weight:650;color:var(--green);font-size:14px;font-variant-numeric:tabular-nums}
+h3{font-size:17px;font-weight:600;line-height:1.45;margin:5px 0}
+h3 a{text-decoration:none;color:var(--ink)}h3 a:hover{text-decoration:underline}
+.meta,.where{margin:4px 0 0}.where{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.where button{color:#225c4f;font-size:12px;background:#eaf3ef;border-radius:4px;padding:3px 7px;text-align:left;overflow-wrap:anywhere}
+.where button:hover{text-decoration:underline}
+.ops{flex-direction:column;gap:8px;min-width:100px;max-width:125px}
+.ops a{color:var(--green);text-decoration:none;padding:6px 10px;font-weight:600}
+.ops a:hover{background:var(--lite)}.ops a.locate{border:0;background:transparent;font-weight:400;padding:4px;text-decoration:underline}
+#empty{padding:28px;text-align:center}
+.pages{justify-content:center;gap:15px;padding:20px 0;font-size:14px}
+button:disabled{opacity:.45;cursor:default}
+@media(max-width:940px){
+main{grid-template-columns:minmax(0,1fr);gap:16px;padding:16px}
+header{gap:14px;padding:13px 16px;flex-wrap:wrap}header label{flex-basis:100%;order:4;max-width:none}h1{margin-right:auto;font-size:19px}
+aside{position:static;padding:0;max-height:none}#folders[open]{max-height:58vh;overflow:auto}#folders>summary{padding:8px 10px;background:#e5ece8;border-radius:5px}
+.filters{gap:6px}#count{width:100%;margin-bottom:5px}.heading{gap:5px}h2{font-size:19px}
+article{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px}.ops{max-width:none;flex-direction:row;gap:10px}.ops a.locate{margin-left:auto}
+}
+@media(max-width:550px){select{flex:1;padding:8px 4px}h3{font-size:16px}header svg{width:22px}h1{gap:7px}header a{font-size:14px}.filters{font-size:13px}}
+</style>
+</head><body>
+<header><h1><svg viewBox="0 0 34 36" aria-hidden="true" fill="none" stroke="#94dfc1" stroke-width="2"><path d="M2 10 17 2l15 8-15 8z" fill="#94dfc1"/><path d="m2 18 15 8 15-8M2 26l15 8 15-8"/></svg>Zotero 文献</h1>
+<label><input type="search" id="q" aria-label="搜索文献" placeholder="搜索题名、作者、关键词、DOI"><kbd>/</kbd></label>
+<a href="index.html">参考库</a><a href="assets.html">素材库</a></header>
+<main><aside><details id="folders" open><summary id="treeTitle">Zotero 分类</summary>
+<div id="special"></div><div id="tree"></div><p>分类数字包含下级条目，同一条目在每个分类内只计一次。筛选只改变右侧结果。</p></details></aside>
+<section><div class="heading"><h2 id="current">全部条目</h2><small id="snapshot"></small></div>
+<div class="filters"><span id="count" aria-live="polite"></span>
+<select id="year" aria-label="年份"><option value="">全部年份</option></select>
+<select id="pdf" aria-label="PDF 状态"><option value="">全部附件</option><option value="yes">本地有 PDF</option><option value="no">无已核 PDF</option><option value="invalid">文件待核</option><option value="missing">附件未找到</option><option value="none">未挂 PDF</option></select>
+<select id="sort" aria-label="排序"><option value="available">有附件优先</option><option value="new">年份最新</option><option value="old">年份最早</option><option value="title">按题名</option></select>
+<button id="reset">重置</button></div>
+<div id="results"></div><div class="pages"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div></section></main>
+<script type="application/json" id="z-data">__ZOTERO__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),data=JSON.parse($('z-data').textContent);
+const small=matchMedia('(max-width:940px)');
+$('folders').open=!small.matches;
+small.addEventListener('change',()=>{$('folders').open=!small.matches});
+$('snapshot').textContent='本机只读快照 · '+data.generated;
+const make=(tag,cls='',s='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=s;return e};
+const fold=t=>String(t??'').normalize('NFKC').toLowerCase();
+const folders=new Map(data.folders.map(x=>[x.id,{...x,children:[],n:0}]));
+const roots=[];
+for(const f of folders.values())(folders.get(f.parent)?.children||roots).push(f);
+const byName=(a,b)=>a.name.localeCompare(b.name,'zh-CN',{numeric:true});
+const path=id=>{const seen=new Set();while(folders.has(id)&&!seen.has(id)){seen.add(id);id=folders.get(id).parent}return [...seen].reverse()};
+for(const f of folders.values()){f.children.sort(byName);f.path=path(f.id);f.full=f.path.map(k=>folders.get(k).name).join(' › ')}
+roots.sort(byName);
+const items=data.items;
+const types={journalArticle:'期刊论文',conferencePaper:'会议论文',book:'图书',bookSection:'书籍章节',standalonePDF:'独立 PDF',standard:'标准',computerProgram:'软件',document:'文档',report:'报告',preprint:'预印本',thesis:'学位论文'};
+for(const i of items){
+ i.direct=[...new Set(i.folders.filter(id=>folders.has(id)))];
+ i.all=new Set(i.direct.flatMap(id=>folders.get(id).path));
+ for(const id of i.all)folders.get(id).n++;
+ i.local=i.pdfs.filter(p=>/^file:\/\/\//i.test(p));
+ i.search=fold([i.key,i.title,i.year,i.authors,i.venue,i.doi,...i.tags,...i.direct.map(k=>folders.get(k).full)].join(' '));
+}
+const special=new Map([
+ ['all',['全部条目',()=>true]],['records',['书目',i=>i.type!=='standalonePDF']],['uncategorized',['未分类',i=>!i.direct.length]],
+ ['multiple',['多类收录',i=>i.direct.length>1]],['duplicateDOI',['重复 DOI',i=>i.duplicateDOI]],['missingTitle',['待补题名',i=>i.missingTitle||!i.title]],
+ ['suspectTitle',['疑似误填期刊名',i=>i.suspectTitle]],
+ ['standalonePDF',['独立 PDF',i=>i.type==='standalonePDF']]
+]);
+const pdfTests={'':()=>true,yes:i=>i.local.length,no:i=>!i.local.length,invalid:i=>i.unverified>0,missing:i=>i.unavailable>0,none:i=>!i.local.length&&!i.attached};
+const years=[...new Set(items.map(i=>String(i.year||'')))].sort().reverse();
+for(const y of years)$('year').add(new Option(y||'年份未知',y||'?'));
+let scope='all',page=0;
+const size=24,buttons=new Map();
+function choose(id){
+ scope=id;
+ if(folders.has(id)){
+  for(const k of folders.get(id).path)folders.get(k).expand?.(true);
+ }
+ if(small.matches)$('folders').open=false;
+ draw();
+}
+function option(host,id,name,n,hasChildren=false){
+ const r=make('div','row');
+ const a=make(hasChildren?'button':'span',hasChildren?'arrow':'stub',hasChildren?'›':'');
+ if(host!==$('special'))r.append(a);
+ const b=make('button','pick',name);b.dataset.id=id;
+ b.append(make('b','',String(n)));b.onclick=()=>choose(id);
+ buttons.set(id,b);r.append(b);host.append(r);return a;
+}
+for(const [key,[name,test]] of special)option($('special'),key,name,items.filter(test).length);
+function branch(host,f){
+ const a=option(host,f.id,f.name,f.n,f.children.length>0);
+ if(!f.children.length)return;
+ const list=make('div','branch');host.append(list);
+ f.expand=on=>{list.hidden=!on;a.setAttribute('aria-expanded',String(on));a.setAttribute('aria-label',(on?'折叠':'展开')+f.name)};
+ f.expand(false);a.onclick=()=>f.expand(list.hidden);
+ for(const c of f.children)branch(list,c);
+}
+for(const f of roots)branch($('tree'),f);
+function article(i){
+ const el=make('article'),body=make('div'),ops=make('div','ops'),line=make('div','data');
+ const loc='zotero://select/library/items/'+encodeURIComponent(i.key);
+ const title=make('h3'),link=make('a','',i.title||'待补题名');
+ link.href=loc;link.title='在 Zotero 定位';title.append(link);
+ line.append(make('time','',String(i.year||'年份未知')),make('span','',types[i.type]||i.type));
+ if(i.duplicateDOI){
+ const dup=make('button','','同 DOI '+i.doiCopies+' 条 ↗');
+ dup.title='查看相同 DOI 的记录';dup.style.color='#9b540d';
+ dup.onclick=()=>{$('reset').click();$('q').value=i.doi;draw();window.scrollTo(0,0)};
+ line.append(dup)
+ }
+ if(i.suspectTitle)line.append(make('strong','','题名疑似期刊名'));
+ if(i.venue)line.append(make('span','',i.venue));
+ if(i.missingTitle&&i.title)line.append(make('span','','待补题名'));
+ body.append(line,title);
+ if(i.authors||i.doi)body.append(make('p','meta',[i.authors,i.doi].filter(Boolean).join(' · ')));
+ const tags=make('div','where');
+ for(const id of i.direct){
+  const f=folders.get(id),b=make('button','',f.name);b.title=f.full;b.onclick=()=>{choose(id);window.scrollTo(0,0)};tags.append(b);
+ }
+ if(!i.direct.length)tags.textContent='未分类';
+ body.append(tags);
+ i.local.forEach((url,j)=>{
+  const a=make('a','pdf',i.local.length===1?'打开 PDF':'打开 PDF '+(j+1));
+  a.href=url;a.target='_blank';a.rel='noopener noreferrer';ops.append(a);
+ });
+ if(i.unavailable)ops.append(make('span','','附件未找到 × '+i.unavailable));
+ if(i.unverified)ops.append(make('span','','文件待核 × '+i.unverified));
+ if(!i.attached)ops.append(make('span','','未挂 PDF'));
+ const open=make('a','locate','Zotero ↗');open.href=loc;open.title='在 Zotero 定位';ops.append(open);
+ el.append(body,ops);return el;
+}
+function draw(reset=true){
+ if(reset)page=0;
+ const words=fold($('q').value).trim().split(/\s+/).filter(Boolean),year=$('year').value,pdf=pdfTests[$('pdf').value];
+ const [label,accept]=special.get(scope)||[folders.get(scope).full,i=>i.all.has(scope)];
+ $('current').textContent=label;$('treeTitle').textContent='Zotero 分类 · '+folders.size;
+ for(const [id,b] of buttons){b.parentElement.classList.toggle('current',scope===id);b.setAttribute('aria-pressed',String(scope===id))}
+ const list=items.filter(i=>accept(i)&&(!year||String(i.year||'?')===year)&&pdf(i)&&words.every(w=>i.search.includes(w)));
+ const sort=$('sort').value;
+ list.sort((a,b)=>{
+  if(sort==='available'){
+   const rank=i=>i.missingTitle?3:i.suspectTitle?2:i.local.length?0:1;
+   if(rank(a)!==rank(b))return rank(a)-rank(b);
+  }
+  if(sort!=='title'){
+   if(!a.year!==!b.year)return a.year?-1:1;
+   const d=(Number(a.year)-Number(b.year))*(sort==='old'?1:-1);
+   if(d)return d;
+  }
+  return (a.title||'').localeCompare(b.title||'','zh-CN');
+ });
+ const total=list.length,max=Math.max(1,Math.ceil(total/size));page=Math.min(max-1,Math.max(0,page));
+ $('count').textContent=total+' 条 · '+list.filter(i=>i.local.length).length+' 条含本地 PDF';
+ $('results').replaceChildren(...list.slice(page*size,(page+1)*size).map(article));
+ if(!total){const p=make('div','','没有符合条件的条目，请调整筛选。');p.id='empty';$('results').append(p)}
+ $('page').textContent=(page+1)+' / '+max;$('prev').disabled=page===0;$('next').disabled=page+1===max;
+}
+$('q').oninput=()=>draw();for(const id of ['year','pdf','sort'])$(id).onchange=()=>draw();
+$('reset').onclick=()=>{$('q').value=$('year').value=$('pdf').value='';$('sort').selectedIndex=0;choose('all')};
+for(const [id,d] of [['prev',-1],['next',1]])$(id).onclick=()=>{page+=d;draw(false);window.scrollTo(0,0)};
+document.addEventListener('keydown',ev=>{if(ev.key==='/'&&!['INPUT','SELECT'].includes(ev.target.tagName)){ev.preventDefault();$('q').focus()}});
+const start=new URLSearchParams(location.hash.slice(1));
+const id=Number(start.get('folder'));
+if(id&&folders.has(id))choose(id);else draw();
+</script></body></html>

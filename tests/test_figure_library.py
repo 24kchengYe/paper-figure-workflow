@@ -53,6 +53,15 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(lib.lookup([self.sample, other], "p01"), [self.sample])
         self.assertEqual(lib.lookup([self.sample, other], "p015"), [other])
 
+    def test_reference_and_asset_libraries(self):
+        icon = dict(self.sample, kind="asset", id="a-1", collection="icons")
+        paper = dict(self.sample, kind="paper", id="p-1")
+        rows = [icon, paper, self.sample]
+        self.assertEqual(lib.lookup(rows), [paper, self.sample])
+        self.assertEqual(lib.lookup(rows, kind="asset"), [icon])
+        self.assertEqual(lib.lookup(rows, collection="icons"), [])
+        self.assertEqual(lib.lookup(rows, kind="asset", collection="icons"), [icon])
+
     def test_flat_source_collections(self):
         for value in (None, "", ["A", "B"], "A/B", "A > B", "A、B", " A"):
             with self.assertRaises(ValueError):

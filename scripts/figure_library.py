@@ -262,7 +262,12 @@ def catalog(root, db):
     return sorted(groups.values(), key=lambda a: (-a["priority"], a["paper"], a["title"], a["id"]))
 
 
+def library_rows(rows, assets=False):
+    return [r for r in rows if (r["kind"] == "asset") == assets]
+
+
 def lookup(rows, query="", kind=None, domain=None, family=None, limit=15, *, topic=None, general=False, collection=None):
+    rows = library_rows(rows, assets=(kind == "asset"))
     tokens = query.casefold().split()
     codes = {p.casefold() for row in rows for p in row["paper"] if re.fullmatch(r"[A-Za-z]+[0-9]+", p)}
     requested = codes.intersection(tokens)
@@ -313,7 +318,9 @@ def search(root, query, kind=None, domain=None, family=None, limit=15, *, topic=
                 x[k] = r["origins"][0][k]
         hits.append(x)
     return dict(schema=SCHEMA, scope="shared", policy=stamp(rules), query=query, kind=kind,
-                collection=collection, domain=domain, topic=topic, general=general, family=family, limit=limit, total=len(rows), matched=len(matched), returned=len(hits), hits=hits)
+                collection=collection, domain=domain, topic=topic, general=general, family=family, limit=limit,
+                library="assets" if kind == "asset" else "references",
+                total=len(library_rows(rows, kind=="asset")), matched=len(matched), returned=len(hits), hits=hits)
 
 
 def receipt(result):
@@ -411,8 +418,18 @@ def export(root, rows):
         entry["origins"] = [{k: v for k, v in a.items() if k != "origin"} for a in row["origins"]]
         public.append(entry)
     notes = '<a href="library-notes.html">归档说明 ↗</a>' if (root / "library-notes.html").is_file() else ""
-    data = encode(public).replace("<", r"\u003c")
-    (root / "index.html").write_text(load(template).replace("__NOTES__", notes).replace("__CATALOG__", data), encoding="utf-8")
+    for assets, file in [(False, "index.html"), (True, "assets.html")]:
+        data = encode(library_rows(public, assets)).replace("<", r"\u003c")
+        extra = ""
+        if assets and (root / "asset-sources.html").is_file():
+            extra = '<a href="asset-sources.html">素材来源 ↗</a>'
+        if not assets and (root / "examples.html").is_file():
+            extra = '<a href="examples.html">构图示例 ↗</a>'
+        zotero = '<a href="zotero.html">Zotero 文献</a>' if (root / "zotero.html").is_file() else ""
+        page = (load(template).replace("__NOTES__", notes).replace("__EXTRA__", extra)
+                .replace("__ZOTERO_LINK__", zotero).replace("__MODE__", "assets" if assets else "references")
+                .replace("__NAME__", "素材库" if assets else "参考库").replace("__CATALOG__", data))
+        (root / file).write_text(page, encoding="utf-8")
 
 
 def main():
@@ -427,7 +444,7 @@ def main():
     add.add_argument("--manifest", type=Path, required=True)
     find = cmds.add_parser("search")
     find.add_argument("--query", default="")
-    find.add_argument("--kind", choices=KINDS)
+    find.add_argument("--kind", choices=KINDS, help="Default: papers and figures only. Use asset for the asset library.")
     find.add_argument("--collection", help="Exact source collection name from status")
     find.add_argument("--domain", help="Optional subject metadata filter")
     find.add_argument("--topic", help="Optional topic keyword filter")
@@ -467,7 +484,8 @@ def main():
                 paper_previews(root, rows)
                 export(root, rows)
             print(encode(dict(root=str(root), counts=summary(rows), action=args.action,
-                              collections=collection_counts(rows))))
+                              references=collection_counts(library_rows(rows)),
+                              assets=collection_counts(library_rows(rows, True)))))
     except (OSError, ValueError, TypeError, KeyError, sqlite3.Error) as exc:
         ap.error(str(exc))
 

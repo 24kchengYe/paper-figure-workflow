@@ -1,18 +1,18 @@
 # paper-figure-workflow
 
-普通任务先按来源查本机共享库，再按关键词、图型筛选。另查单独收录的参考图、透明图标。每份文件只归入一个资料集，保留全部出处。只补缺少的材料。第一次确认补充方向，第二次查看实际选图、素材和提示词。主图使用已授权的图像 API。两次都由用户在对话中决定。助手处理版本校验。详见[操作步骤](references/preparation.md)和[按图型建库提示词](references/figure-family-prompts.md)。
+普通任务先查参考库中的论文、配图，再查素材库中的可复用单体。已接入 Zotero 时，可按原收藏夹查本机书目。每份文件只归入一个资料集，保留全部出处。只补缺少的材料。第一次确认补充方向，第二次查看实际选图、素材和提示词。主图使用已授权的图像 API。两次都由用户在对话中决定。助手处理版本校验。详见[操作步骤](references/preparation.md)和[按图型建库提示词](references/figure-family-prompts.md)。
 
 Each project selects from one shared local catalogue. Benchmarks retrieve only from their own frozen allowlists. Confirm the direction before collection, then review actual materials before API generation. Preserve the audited generated main image and use SVG/HTML as an optional precision backup.
 
 ## 跨会话资料库
 
-见[配置与入库流程](references/shared-library.md)。从技能根目录运行。首次部署可用 `python scripts/figure_library.py init` 初始化。已有库先检查路径，避免重复建库。Python 3.10+，PDF 核验与预览需要 PyMuPDF。
+本机页面分别为 `index.html`（参考库）、`assets.html`（素材库）。可选的 `zotero.html` 提供只读书目索引。见[本地配置](references/shared-library.md)。从技能根目录运行。首次部署可用 `python scripts/figure_library.py init` 初始化。已有库先检查路径，避免重复建库。Python 3.10+，PDF 核验与预览需要 PyMuPDF。
 
 ```powershell
 python scripts/figure_library.py status
 python scripts/figure_library.py search --collection "大模型后训练" --kind figure --family method
-python scripts/figure_library.py search --collection "单独收录的参考图" --kind figure
-python scripts/figure_library.py search --collection "透明图标" --kind asset
+python scripts/figure_library.py search --collection "数据可视化" --kind figure
+python scripts/figure_library.py search --kind asset
 ```
 
 同一文件可归属多个领域。库根的 `index.html` 可离线浏览。配置、论文、图元、索引和评测数据均留在本机。普通任务使用检索记录，评测任务使用独立许可清单。两种模式均在准备和调用前检查。

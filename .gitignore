@@ -3,3 +3,9 @@
 *.pem
 __pycache__/
 *.pyc
+# Local exports and bibliographic data
+/zotero-index.json
+/zotero.html
+/catalog.sqlite*
+/policy.json
+/versions/
