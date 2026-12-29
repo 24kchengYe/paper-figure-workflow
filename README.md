@@ -1,6 +1,6 @@
 # paper-figure-workflow
 
-普通任务先查本机共享的论文、参考图和素材，缺什么补什么。第一次确认补充方向，第二次查看实际选图、素材和提示词。主图使用已授权的图像 API。两次都由用户在对话中决定。助手处理版本校验。详见[操作步骤](references/preparation.md)和[按图型建库提示词](references/figure-family-prompts.md)。
+普通任务先按研究专题查本机共享库，再按图型筛选，单独查通用图表范例和图元。只补缺少的材料。第一次确认补充方向，第二次查看实际选图、素材和提示词。主图使用已授权的图像 API。两次都由用户在对话中决定。助手处理版本校验。详见[操作步骤](references/preparation.md)和[按图型建库提示词](references/figure-family-prompts.md)。
 
 Each project selects from one shared local catalogue. Benchmarks retrieve only from their own frozen allowlists. Confirm the direction before collection, then review actual materials before API generation. Preserve the audited generated main image and use SVG/HTML as an optional precision backup.
 
@@ -10,7 +10,8 @@ Each project selects from one shared local catalogue. Benchmarks retrieve only f
 
 ```powershell
 python scripts/figure_library.py status
-python scripts/figure_library.py search --kind figure --family method
+python scripts/figure_library.py search --topic llm-training-eval --kind figure --family method
+python scripts/figure_library.py search --general --kind figure
 python scripts/figure_library.py search --kind asset
 ```
 

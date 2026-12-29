@@ -36,7 +36,24 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(lib.lookup(rows, "flow", domain="other"), [])
         self.assertEqual(lib.lookup(rows, "missing"), [])
         self.assertEqual(lib.lookup(rows, family="quantitative"), [])
-        self.assertEqual(lib.lookup([dict(self.sample, domain=["universal"])], domain="other")[0]["id"], "f-01")
+        shared = dict(self.sample, domain=[], general=True, family=["quantitative"])
+        related = dict(self.sample, domain=["ai"], topic=["llm", "evaluation"])
+        items = [shared, related]
+        self.assertEqual(lib.lookup(items, domain="other"), [])
+        self.assertEqual(lib.lookup(items, domain="ai"), [related])
+        self.assertEqual(lib.lookup(items, topic="evaluation"), [related])
+        self.assertEqual(lib.lookup(items, topic="llm", family="quantitative"), [])
+        self.assertEqual(lib.lookup(items, general=True), [shared])
+        self.assertEqual(lib.lookup(items, general=True, family="method"), [])
+
+    def test_distinct_research_and_figure_dimensions(self):
+        lib.validate_classification(dict(domain="urban-resilience", family="mixed"))
+        lib.validate_classification(dict(reuse="general", kind="figure", family="quantitative"))
+        for domain in ["mixed", "stats", "统计图例", "universal"]:
+            with self.assertRaises(ValueError):
+                lib.validate_classification(dict(domain=domain))
+        with self.assertRaises(ValueError):
+            lib.validate_classification(dict(reuse="general", domain="ai"))
 
     def test_empty_hits_are_valid_but_stale_receipts_are_not(self):
         receipt = lib.receipt(dict(scope="shared", schema=lib.SCHEMA, hits=[], query="missing"))

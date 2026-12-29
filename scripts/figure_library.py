@@ -117,12 +117,34 @@ def image_extension(header, fallback):
     return fallback
 
 
+def validate_classification(entry):
+    # Domain is the subject of the research. Reuse across subjects is independent.
+    general = entry.get("reuse", "domain") == "general"
+    subject = entry.get("domain") or ""
+    if not isinstance(subject, str) or entry.get("reuse", "domain") not in {"domain", "general"}:
+        raise ValueError("Use a domain string or reuse=general")
+    if general:
+        if subject or entry.get("topic") or entry.get("kind") == "paper":
+            raise ValueError("General examples and components have no domain or research topic")
+    elif not subject.strip() or subject.strip().casefold() in {
+        "mixed", "stats", "quantitative", "method", "taxonomy", "spatial", "universal",
+        "unclassified", "any", "统计图例", "混合图例", "跨领域通用", "统计图", "混合图", "框架图", "方法图"
+    }:
+        raise ValueError("Specify a research domain, or set reuse=general for reusable examples")
+    topics = entry.get("topic", [])
+    if isinstance(topics, str):
+        topics = [topics]
+    if not isinstance(topics, list) or not all(isinstance(t, str) and t.strip() for t in topics):
+        raise ValueError("Use a topic string or a list of topics")
+
+
 def register(root, db, rules, entry, base):
     if entry.get("scope") != "shared" or entry.get("level") not in LEVELS:
         raise ValueError("Require explicit shared scope and a supported extraction level")
     if not all(isinstance(entry.get(k), str) and entry[k].strip() for k in
-               ["path", "title", "source", "domain", "kind", "sha256"]):
-        raise ValueError("Record path, title, source, domain, kind, sha256")
+               ["path", "title", "source", "kind", "sha256"]):
+        raise ValueError("Record path, title, source, kind, sha256")
+    validate_classification(entry)
     kind = entry["kind"]
     origin = (base / entry["path"]).resolve(strict=True)
     ext = origin.suffix.lower()
@@ -157,7 +179,7 @@ def register(root, db, rules, entry, base):
                 _ = page.rect
             entry = dict(entry, pages=len(doc))
     ext = image_extension(raw[:1024], ext)
-    known = db.execute("SELECT kind,path FROM items WHERE sha=?", (sha,)).fetchone()
+    known = db.execute("SELECT kind,path,id FROM items WHERE sha=?", (sha,)).fetchone()
     if known and known[0] != kind:
         raise ValueError("Identical bytes already registered in a different role")
     rel = known[1] if known else f"{kind}s/{sha[:2]}/{sha}{ext}"
@@ -170,7 +192,7 @@ def register(root, db, rules, entry, base):
             out.write(raw)
     if digest(target.read_bytes()) != sha:
         raise ValueError("Archive checksum mismatch")
-    uid = f"{kind[0]}-{sha[:20]}"
+    uid = known[2] if known else f"{kind[0]}-{sha[:20]}"
     db.execute("INSERT OR IGNORE INTO items VALUES(?,?,?,?,?)", (sha, uid, kind, rel, len(raw)))
     metadata = {k: v for k, v in entry.items() if k not in ("path", "sha256", "kind", "scope")}
     metadata["origin"] = str(origin)
@@ -188,7 +210,8 @@ def catalog(root, db):
         row["origins"].sort(key=lambda a: (-a.get("priority", 0), a["title"]))
         primary = row["origins"][0]
         row.update({k: primary[k] for k in ["title", "level", "source"]})
-        for field in ["domain", "paper", "family", "tags"]:
+        row["general"] = any(a.get("reuse") == "general" for a in row["origins"])
+        for field in ["domain", "topic", "paper", "family", "tags"]:
             values = set()
             for a in row["origins"]:
                 x = a.get(field)
@@ -206,17 +229,21 @@ def catalog(root, db):
     return sorted(groups.values(), key=lambda a: (-a["priority"], a["paper"], a["title"], a["id"]))
 
 
-def lookup(rows, query="", kind=None, domain=None, family=None, limit=15):
+def lookup(rows, query="", kind=None, domain=None, family=None, limit=15, *, topic=None, general=False):
     tokens = query.casefold().split()
     matches = []
     for row in rows:
         if kind and row["kind"] != kind:
             continue
-        if domain and domain not in row["domain"] and "universal" not in row["domain"]:
+        if general and not row.get("general"):
+            continue
+        if topic and topic not in row.get("topic", []):
+            continue
+        if domain and domain not in row["domain"]:
             continue
         if family and family not in row["family"] and "any" not in row["family"]:
             continue
-        fields = [row["id"], row["title"], *row["paper"], *row["family"], *row["domain"], *row["tags"]]
+        fields = [row["id"], row["title"], *row["paper"], *row["family"], *row["domain"], *row.get("topic", []), *row["tags"]]
         for origin in row["origins"]:
             fields += [str(origin.get(f, "")) for f in
                        ("paper_title", "title", "source", "caption", "member", "figure", "borrow", "page_hint")]
@@ -226,14 +253,16 @@ def lookup(rows, query="", kind=None, domain=None, family=None, limit=15):
     return matches[:limit]
 
 
-def search(root, query, kind=None, domain=None, family=None, limit=15):
+def search(root, query, kind=None, domain=None, family=None, limit=15, *, topic=None, general=False):
+    if general and (domain or topic):
+        raise ValueError("Query general resources separately from research domains and topics")
     if not 1 <= limit <= 500:
         raise ValueError("Use a limit between 1 and 500")
     with closing(connect(root)) as db:
         rules = policy(root, db)
         rows = catalog(root, db)
     hits = []
-    matched = lookup(rows, query, kind, domain, family, len(rows))
+    matched = lookup(rows, query, kind, domain, family, len(rows), topic=topic, general=general)
     for r in matched[:limit]:
         x = {k: v for k, v in r.items() if k not in {"origins", "size", "priority", "preview"}}
         file = (root / x["path"]).resolve(strict=True)
@@ -245,7 +274,7 @@ def search(root, query, kind=None, domain=None, family=None, limit=15):
                 x[k] = r["origins"][0][k]
         hits.append(x)
     return dict(schema=SCHEMA, scope="shared", policy=stamp(rules), query=query, kind=kind,
-                domain=domain, family=family, limit=limit, total=len(rows), matched=len(matched), returned=len(hits), hits=hits)
+                domain=domain, topic=topic, general=general, family=family, limit=limit, total=len(rows), matched=len(matched), returned=len(hits), hits=hits)
 
 
 def receipt(result):
@@ -258,7 +287,7 @@ def check_receipt(info):
         raise ValueError("Library search record changed")
     if data.get("scope") != "shared" or not isinstance(data.get("hits"), list):
         raise ValueError("Invalid library search record")
-    if not any(data.get(f) for f in ("query", "domain", "family", "kind")):
+    if not any(data.get(f) for f in ("query", "domain", "topic", "general", "family", "kind")):
         raise ValueError("Provide a scoped library search")
     return data
 
@@ -352,7 +381,9 @@ def main():
     find = cmds.add_parser("search")
     find.add_argument("--query", default="")
     find.add_argument("--kind", choices=KINDS)
-    find.add_argument("--domain")
+    find.add_argument("--domain", help="Research field only, e.g. ai")
+    find.add_argument("--topic", help="Research topic, e.g. llm-posttraining")
+    find.add_argument("--general", action="store_true", help="Only cross-domain figures and assets")
     find.add_argument("--family")
     find.add_argument("--limit", type=int, default=15)
     find.add_argument("--save", type=Path)
@@ -362,7 +393,8 @@ def main():
         if args.action == "init":
             start(root)
         if args.action == "search":
-            data = receipt(search(root, args.query, args.kind, args.domain, args.family, args.limit))
+            data = receipt(search(root, args.query, args.kind, args.domain, args.family, args.limit,
+                                  topic=args.topic, general=args.general))
             if args.save:
                 check_receipt(data)
                 write_once(args.save, data)
@@ -386,7 +418,10 @@ def main():
             if args.action in {"export", "add"}:
                 paper_previews(root, rows)
                 export(root, rows)
-            print(encode(dict(root=str(root), counts=summary(rows), action=args.action)))
+            print(encode(dict(root=str(root), counts=summary(rows), action=args.action,
+                              domains=sorted({v for row in rows for v in row["domain"]}),
+                              topics=sorted({v for row in rows for v in row["topic"]}),
+                              general=sum(r["general"] for r in rows))))
     except (OSError, ValueError, TypeError, KeyError, sqlite3.Error) as exc:
         ap.error(str(exc))
 

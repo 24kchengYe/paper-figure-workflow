@@ -13,9 +13,15 @@ header svg{width:30px;height:33px}header label{flex:1;max-width:630px;margin:aut
 input{background:#fff;color:var(--ink);border:0;width:100%;padding:10px 40px 10px 14px;border-radius:6px}
 kbd{position:absolute;right:13px;top:9px;color:#63716c;border:1px solid var(--line);padding:0 6px;border-radius:4px}
 header a,header a:hover{color:white;font-size:14px}header span{color:#c3d8cc;font-size:13px}
-main{display:grid;grid-template-columns:202px minmax(0,1fr);gap:34px;margin:auto;padding:30px 3vw 50px;max-width:2000px}
-aside h2{font-size:13px;color:var(--muted);margin:8px 8px 12px}
-aside button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 10px;gap:6px;border-radius:5px;text-align:left}
+main{display:grid;grid-template-columns:225px minmax(0,1fr);gap:30px;margin:auto;padding:30px 3vw 50px;max-width:2000px}
+aside h2{font-size:13px;color:var(--muted);margin:4px 8px 8px;display:flex;align-items:center;justify-content:space-between}
+aside h2 span{font-weight:400;font-size:12px}
+aside hr{margin:14px 0}
+aside button:hover{background:#e7ede8}
+@media(min-width:941px){#topics .child{position:relative;padding-left:29px;font-size:14px}
+#topics .child:before{content:"";position:absolute;left:14px;top:-1px;bottom:0;border-left:1px solid #bccdc6}
+#topics .child:after{content:"";position:absolute;left:14px;width:8px;top:50%;border-top:1px solid #bccdc6}}
+aside button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:7px 10px;gap:6px;border-radius:5px;text-align:left}
 aside button[aria-pressed=true]{background:#dcebe4;color:#005747;font-weight:650}
 aside b,nav b{font:500 13px Consolas,monospace;color:var(--muted)}
 hr{border:0;border-top:1px solid var(--line);margin:22px 0}
@@ -56,52 +62,75 @@ dialog::backdrop{background:#0a221fc0}
 </style></head><body>
 <header><h1><svg viewBox="0 0 34 36" aria-hidden="true" fill="none" stroke="#94dfc1" stroke-width="2"><path d="M2 10 17 2l15 8-15 8z" fill="#94dfc1"/><path d="m2 18 15 8 15-8M2 26l15 8 15-8"/></svg>科研绘图资料库</h1>
 <label><input type="search" id="q" placeholder="搜索编号、题名、图注或素材" aria-label="搜索"><kbd>/</kbd></label><span>本机共享库</span>__NOTES__</header>
-<main><aside><h2>按领域浏览</h2><div id="domains"></div><hr><h2>快速筛选</h2><div id="choices"></div><hr><p>展开单项可查出处、论文页码和文件校验值。图型标签用于初筛，选用前请核对原文。</p><p>仅显示共享资料。评测任务单独查冻结清单。</p></aside>
+<main><aside>
+<h2>研究专题 <span>全部类型合计</span></h2><div id="topics"></div>
+<hr><h2>学科领域</h2><div id="domains"></div>
+<hr><h2>通用资源</h2><div id="common"></div>
+<hr><h2>快速筛选</h2><div id="choices"></div>
+<hr><p>同一资料可以属于多个专题。每个专题按文件去重，计数含论文、参考图和素材。</p><p>图型用于初筛，选用前请核对原文。评测任务单独查冻结清单。</p></aside>
 <section><nav id="kinds"></nav><div class="line"><strong id="count" aria-live="polite"></strong><select id="family" aria-label="图型"></select><select id="level" aria-label="来源"></select><button id="reset">重置</button></div>
 <div id="results"></div><div class="pages"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div></section></main>
 <dialog id="view"><div class="tools"><b id="rank"></b><button id="back">← 上一项</button><button id="forward">下一项 →</button><button id="close">关闭</button></div><div id="panel"><div id="photo"></div><div id="detail"></div></div></dialog>
 <script type="application/json" id="records">__CATALOG__</script>
 <script>
 const $=k=>document.getElementById(k), all=JSON.parse($('records').textContent);
-const dom={'':'全部领域','llm-posttraining':'大模型后训练',evaluation:'评分与评审','agent-evaluation':'智能体评测','scientific-figure':'科研绘图生成',universal:'跨领域通用','machine-learning':'机器学习',statistics:'统计图例',mixed:'混合图例'};
-const fam={'':'全部图型',method:'框架与方法',taxonomy:'分类与比较',quantitative:'统计与数值',spatial:'空间与地图',mixed:'混合图',unclassified:'待分类',any:'通用图元'};
+const dom={ai:'人工智能','educational-measurement':'教育测量'};
+const topics={'':'全部资料','llm-training-eval':'大模型后训练与评测','llm-posttraining':'后训练方法',evaluation:'评分与评审','agent-evaluation':'智能体评测','scientific-figure':'科研绘图生成','machine-learning':'机器学习方法'};
+const children=['llm-posttraining','evaluation','agent-evaluation'];
+const common={figure:'图表范例',asset:'通用图元'};
+const labels=(field,names)=>Object.fromEntries([...new Set([...Object.keys(names),...all.flatMap(x=>x[field]||[])])].map(k=>[k,names[k]||k]));
+const describe=x=>[...x.domain.map(k=>dom[k]||k),...x.topic.map(k=>topics[k]||k),x.general?common[x.kind]:''].filter(Boolean).join(' · ');
+const fam={'':'全部图型',method:'框架与方法',taxonomy:'分类与比较',quantitative:'统计与数值',spatial:'空间与地图',mixed:'混合图',unclassified:'待分类',any:'不限图型'};
 const lev={'':'全部来源',arxiv_source:'作者源文件',pdf_embedded:'PDF 内嵌',original_source:'作者原图',tight_crop:'精确裁剪',curated:'选录图例',local_diagram:'综述重绘',transparent_icon:'透明单体',pdf:'论文全文',code:'代码',component:'组件'};
 const kinds={figure:'参考图',paper:'论文',asset:'素材'}, shortcuts={'历史选图':'历史选图','已纠正':'错配修正','补录':'新补全文及图','综述选图':'综述选图','外部图例':'外部图例'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const opts=(obj)=>Object.entries(obj).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('');
 $('family').innerHTML=opts(fam);$('level').innerHTML=opts(lev);
-let kind='figure',domain='',tag='',page=0,index=0,filtered=[],limit=24;
+let kind='figure',domain='',topic='',general=false,tag='',page=0,index=0,filtered=[],limit=24;
 const paper=new Map();
+const topicNames=labels('topic',topics),domainNames=labels('domain',dom);
 for(const x of all){
- x.search=[x.title,...x.paper,...x.domain,...x.tags,x.id,...x.origins.flatMap(o=>[o.title,o.paper_title,o.source,o.figure,o.member,o.caption,o.page_hint]),...x.family.map(f=>fam[f]),...x.domain.map(d=>dom[d])].join(' ').toLowerCase();
+ x.topic??=[];
+ x.search=[x.title,...x.topic,describe(x),...x.paper,...x.domain,...x.tags,x.id,...x.origins.flatMap(o=>[o.title,o.paper_title,o.source,o.figure,o.member,o.caption,o.page_hint]),...x.family.map(f=>fam[f]),...x.domain.map(d=>dom[d])].join(' ').toLowerCase();
  if(x.kind==='paper') x.paper.forEach(k=>paper.set(k,x));
 }
 function control(root,options,active,fn,count){
  $(root).replaceChildren();
  for(let [k,v] of Object.entries(options)){
   const b=document.createElement('button'),n=count(k);if(!n&&root!=='kinds'&&k)continue;
+  if(root==='topics'&&children.includes(k)&&all.some(x=>x.topic.includes('llm-training-eval')))b.className='child';
+  if(root==='kinds'&&!n)b.disabled=true;
   b.innerHTML=esc(v)+' <b>'+n+'</b>';b.setAttribute('aria-pressed',active===k);b.onclick=()=>{fn(k);draw()};$(root).append(b)
  }
 }
-function clearSome(){domain=tag='';$('q').value=$('level').value=$('family').value=''}
+function clearSome(){domain=topic=tag='';general=false;$('q').value=$('level').value=$('family').value=''}
+function browse(field,key){
+ clearSome();
+ if(field==='topic')topic=key;
+ if(field==='domain')domain=key;
+ if(field==='common'){general=true;kind=key}
+ if(field==='tag'){tag=key;kind=key==='补录'?'paper':'figure'}
+}
 function draw(reset=true){
  if(reset)page=0;
  const q=$('q').value.trim().toLowerCase().split(/\s+/),f=$('family').value,l=$('level').value;
- const a=all.filter(x=>(!domain||x.domain.includes(domain))&&(!tag||x.tags.includes(tag))&&(!f||x.family.includes(f))&&(!l||x.origins.some(o=>o.level===l))&&q.every(t=>x.search.includes(t)));
+ const a=all.filter(x=>(!general||x.general)&&(!topic||x.topic.includes(topic))&&(!domain||x.domain.includes(domain))&&(!tag||x.tags.includes(tag))&&(!f||x.family.includes(f))&&(!l||x.origins.some(o=>o.level===l))&&q.every(t=>x.search.includes(t)));
+ if(a.length&&!a.some(x=>x.kind===kind))kind=Object.keys(kinds).find(k=>a.some(x=>x.kind===k));
  control('kinds',kinds,kind,k=>kind=k,k=>a.filter(x=>x.kind===k).length);
- const ds=Object.fromEntries(['',...new Set(all.flatMap(x=>x.domain))].map(k=>[k,dom[k]||k]));
- control('domains',ds,domain,k=>{clearSome();domain=k;if(k&&!all.some(x=>x.kind===kind&&x.domain.includes(k)))kind=(k==='universal'?'asset':'figure')},k=>all.filter(x=>!k||x.domain.includes(k)).length);
- control('choices',shortcuts,tag,k=>{clearSome();tag=k;kind=k==='补录'?'paper':'figure'},k=>all.filter(x=>x.tags.includes(k)).length);
+ control('topics',topicNames,domain||tag||general?null:topic,k=>browse('topic',k),k=>all.filter(x=>!k||x.topic.includes(k)).length);
+ control('domains',domainNames,domain,k=>browse('domain',k),k=>all.filter(x=>x.domain.includes(k)).length);
+ control('common',common,general?kind:null,k=>browse('common',k),k=>all.filter(x=>x.general&&x.kind===k).length);
+ control('choices',shortcuts,tag,k=>browse('tag',k),k=>all.filter(x=>x.tags.includes(k)).length);
  filtered=a.filter(x=>x.kind===kind);
  const n=filtered.length,max=Math.max(1,Math.ceil(n/limit));page=Math.max(0,Math.min(max-1,page));
- $('count').textContent=(tag?shortcuts[tag]:domain?dom[domain]||domain:'全部领域')+'  /  '+n+' '+(kind==='paper'?'篇':kind==='asset'?'个':'张')+(kind==='figure'?' · 含待筛候选':'');
+ $('count').textContent=(tag?shortcuts[tag]||tag:general?common[kind]:domain?domainNames[domain]||domain:topicNames[topic]||topic)+'  /  '+n+' '+(kind==='paper'?'篇':kind==='asset'?'个':'张')+(kind==='figure'&&filtered.some(x=>x.tags.includes('待筛'))?' · 含待筛候选':'');
  const out=$('results');out.className=kind==='paper'?'':'grid';out.replaceChildren();
  filtered.slice(page*limit,(page+1)*limit).forEach((x,i)=>{
   const b=document.createElement('button'),o=x.origins[0],p=x.paper.join(' · '),src=x.preview||(/\.(png|jpe?g|webp)$/i.test(x.path)?x.path:'');
   let img=src?'<img alt="" loading="lazy" src="'+esc(src)+'">':'打开源文件';
   b.className=kind==='paper'?'paperCard':'card';
-  const sub=kind==='paper'?x.domain.map(d=>dom[d]||d).join(' · ')+'　'+all.filter(m=>m.kind==='figure'&&m.paper.some(k=>x.paper.includes(k))).length+' 张关联图':o.paper_title||o.source;
-  b.innerHTML=(kind==='paper'?img:'<div class="visual '+kind+'">'+img+'</div>')+'<div class="info"><span class="meta"><em>'+esc(p||dom[o.domain]||o.domain)+'</em>'+esc(lev[o.level]||o.level)+'<i>'+esc(o.pages?o.pages+' 页':o.page?'p. '+o.page:x.tags.includes('待筛')?'待筛':x.tags[0]||'')+'</i></span><strong>'+esc(x.title)+'</strong><span class="sub">'+esc(sub)+'</span></div>';
+  const sub=kind==='paper'?describe(x)+'　'+all.filter(m=>m.kind==='figure'&&m.paper.some(k=>x.paper.includes(k))).length+' 张关联图':o.paper_title||o.source;
+  b.innerHTML=(kind==='paper'?img:'<div class="visual '+kind+'">'+img+'</div>')+'<div class="info"><span class="meta"><em>'+esc(p||(x.general?common[x.kind]:dom[o.domain]||o.domain))+'</em>'+esc(lev[o.level]||o.level)+'<i>'+esc(o.pages?o.pages+' 页':o.page?'p. '+o.page:x.tags.includes('待筛')?'待筛':x.tags[0]||'')+'</i></span><strong>'+esc(x.title)+'</strong><span class="sub">'+esc(sub)+'</span></div>';
   b.onclick=()=>show(page*limit+i);out.append(b)
  });
  if(!n)out.textContent='当前分类没有匹配项。可切换上方分类或重置筛选。';
@@ -125,7 +154,7 @@ function show(i){
   (ref&&x.kind!=='paper'?link(ref.path+(a.page?'#page='+a.page:''),'论文全文'):'')+
   (/^https?:\/\//i.test(a.source)?link(a.source,'来源网页'):'<p>'+esc(a.source)+'</p>')
  }).join('');
- $('detail').innerHTML='<small>'+esc(x.domain.map(d=>dom[d]||d).join(' · '))+'</small><h2>'+esc(x.title)+'</h2>'+
+ $('detail').innerHTML='<small>'+esc(describe(x))+'</small><h2>'+esc(x.title)+'</h2>'+
  link(x.path,'打开原文件')+(x.kind==='paper'&&x.paper.length?'<button id="related">查看关联图</button>':'')+
  '<p>'+esc(x.family.map(f=>fam[f]||f).concat(x.tags).join(' · '))+'</p>'+sources+
  '<details><summary>文件信息</summary><code>'+esc(x.id)+'<br>SHA-256<br>'+esc(x.sha256)+'<br>'+esc(x.path)+'</code></details>';
@@ -133,7 +162,7 @@ function show(i){
  if(!$('view').open)$('view').showModal();$('panel').scrollTop=0
 }
 $('reset').onclick=()=>{clearSome();kind='figure';draw()};
-$('q').oninput=()=>{const t=$('q').value.trim().toLowerCase();if(t&&!all.some(x=>x.kind===kind&&x.search.includes(t))){const hit=all.find(x=>x.search.includes(t));if(hit)kind=hit.kind}draw()};
+$('q').oninput=()=>draw();
 $('level').onchange=$('family').onchange=()=>draw();
 for(const [b,d] of [['prev',-1],['next',1]])$(b).onclick=()=>{page+=d;draw(false);window.scrollTo(0,0)};
 $('close').onclick=()=>$('view').close();$('back').onclick=()=>show(index-1);$('forward').onclick=()=>show(index+1);
@@ -141,6 +170,7 @@ document.addEventListener('keydown',e=>{
  if($('view').open){if(e.key==='ArrowLeft')show(index-1);if(e.key==='ArrowRight')show(index+1)}
  else if(e.key==='/'&&e.target.tagName!=='INPUT'){e.preventDefault();$('q').focus()}
 });
-function route(){const p=new URLSearchParams(location.hash.slice(1));clearSome();kind=Object.hasOwn(kinds,p.get('kind'))?p.get('kind'):'figure';$('q').value=p.get('q')||'';tag=p.get('tag')||'';draw()}
+function route(){const p=new URLSearchParams(location.hash.slice(1));clearSome();kind=Object.hasOwn(kinds,p.get('kind'))?p.get('kind'):'figure';$('q').value=p.get('q')||'';tag=p.get('tag')||'';topic=p.get('topic')||'';domain=p.get('domain')||'';general=p.get('general')==='1';
+ $('family').value=p.get('family')||'';draw()}
 window.onhashchange=route;route()
 </script></body></html>

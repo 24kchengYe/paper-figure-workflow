@@ -19,7 +19,7 @@ The approved generated overview illustrates the creative process. The two user r
 
 ## 0 · Select the retrieval scope
 
-Follow [shared-library.md](references/shared-library.md) before planning. For ordinary tasks run the [local catalogue](scripts/figure_library.py) with status and scoped search. Save the search record in the task directory. Check source papers, visual references and reusable assets before collecting anything. Resolve a missing configured library before starting another. For benchmarks skip the shared library entirely. Use the protocol’s frozen reference manifest and generator inputs only.
+Follow [shared-library.md](references/shared-library.md) before planning. For ordinary tasks run the [local catalogue](scripts/figure_library.py) with status and scoped search. Search the full research topic first, then check its subtopics and filter by figure type. Search general examples and components separately with `--general`. Save the search record in the task directory. Check source papers, visual references and reusable assets before collecting anything. Resolve a missing configured library before starting another. For benchmarks skip the shared library entirely. Use the protocol’s frozen reference manifest and generator inputs only.
 
 ## 1 · Confirm the direction and gaps
 
@@ -31,7 +31,7 @@ Read the supplied task and sources. Identify what the reader should learn and wh
 
 ## 2 · Reuse, fill gaps and screen references and assets
 
-Use the approved direction and the applicable [retrieval and asset prompts](references/figure-family-prompts.md). Reuse verified material first. Collect only missing items. Register reviewed, shareable additions in the same library with source, domain and hash. Record the selected IDs and verified paths in the task packet. Keep task-only data local. Track candidates, exclusions and gaps. Stop when the required relationships, encodings and tricky details are covered. Count meaningful alternatives, not copies. There is no fixed quota.
+Use the approved direction and the applicable [retrieval and asset prompts](references/figure-family-prompts.md). Reuse verified material first. Collect only missing items. Register reviewed, shareable additions in the same library with source and hash. Assign research domain and topic from the paper. Include the parent topic alongside a subtopic. Keep figure type in `family` and task folder names out of `domain`. For cross-domain examples and assets, use `reuse=general` and omit domain and topic. Record the selected IDs and verified paths in the task packet. Keep task-only data local. Track candidates, exclusions and gaps. Stop when the required relationships, encodings and tricky details are covered. Count meaningful alternatives, not copies. There is no fixed quota.
 
 **Reference library.** Search local resources first. Use external research when needed and permitted. Prefer original figure files, then complete embedded objects, then verified tight crops. Use whole pages only for screening. Open each selected figure and check it against its caption. Log source, version, figure or panel, extraction level, what to borrow and what to exclude. A keyword hit is a lead. Read [figure-corpus.md](references/figure-corpus.md) for the [indexer](scripts/build_figure_corpus.py), [source recovery](scripts/extract_figure_assets.py) and [provisional tags](scripts/classify_figure_corpus.py).
 

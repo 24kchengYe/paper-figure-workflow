@@ -20,11 +20,24 @@ python scripts/figure_library.py status
 
 ```powershell
 python scripts/figure_library.py search --kind paper --query "evaluation"
-python scripts/figure_library.py search --domain statistics --kind figure --family quantitative --limit 10 --save "$job/search.json"
+python scripts/figure_library.py search --topic llm-training-eval --kind figure --family quantitative --limit 10 --save "$job/search.json"
+python scripts/figure_library.py search --general --kind figure --family quantitative
+python scripts/figure_library.py search --general --kind asset
 python scripts/figure_library.py search --kind asset --query "axis" --save "$job/asset-search.json"
 ```
 
-从技能根目录运行，先设置 `$job` 为已有任务目录。total 是全库总数，matched 是匹配项数，returned 是实际返回数。默认最多返回 15 条，--limit 可调到 500。领域来自各条记录，可自定义。按领域查找时也包含 universal 素材。图型用 method、taxonomy、quantitative、spatial、mixed，未分类的候选用 unclassified。可在库根的 index.html 检查实际文件。
+从技能根目录运行，先设置 `$job` 为已有任务目录。total 是全库总数，matched 是匹配项数，returned 是实际返回数。默认最多返回 15 条，--limit 可调到 500。先看 status 列出的领域和专题，用已有名称查找。可在库根的 index.html 检查实际文件。
+
+| 维度 | 填写依据 | 检索示例 |
+|---|---|---|
+| 学科领域 domain | 论文研究的学科，如人工智能、教育测量、遥感 | `--domain ai` |
+| 研究专题 topic | 围绕同一问题组织的整组资料，可跨学科。细分时同时登记上级和子专题 | `--topic llm-training-eval` |
+| 图型 family | 读者从图中读取的关系，按实际图面判断 | `--family quantitative` |
+| 通用资源 reuse | 与特定课题无关，可跨领域复用的范例或素材 | `--general --kind asset` |
+
+先查完整专题，再查子专题、相关领域和图型。领域与专题同时指定时取交集。另查通用图表范例和图元，单独记录用途。领域检索不会自动混入通用资源。用 `--general` 时不传领域和专题。侧栏按文件去重显示各组总量，一份文件命中多个专题时，子项之和可能大于总量。
+
+入库前核对论文题名、摘要和图注，在同一研究问题下沿用已有专题编号。新课题可添加自己的领域和专题。不要把任务目录、评测分组或图型写进领域。图型用 method、taxonomy、quantitative、spatial、mixed，未分类的候选用 unclassified。只有确认含多种编码时才标 mixed。无特定研究归属的图表范例和单体用 `"reuse": "general"`，省略 domain 和 topic。独立图元登记为 asset。
 
 在 direction.json 写入 `scope="shared"`、`library_search`（主检索记录，路径相对方向文件）、`search_checksum`（该 JSON 中的 checksum）和 `library_gaps`（已有、待补、补足标准）。其他检索记录随任务保存。首次确认只报告覆盖和计划，获准后再筛图、取全文、提取或生成素材。保存文件使用新版本名。没有缺口时直接复用，仍须展示真实输入和提示词。
 
@@ -48,7 +61,8 @@ python scripts/figure_library.py search --kind asset --query "axis" --save "$job
     "level": "original_source",
     "family": "quantitative",
     "tags": ["分面", "共享刻度"],
-    "domain": "statistics"
+    "domain": "ai",
+    "topic": ["llm-training-eval", "llm-posttraining"]
   }
 ]
 ```
