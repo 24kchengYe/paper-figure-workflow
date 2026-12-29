@@ -1,6 +1,6 @@
 # 跨会话检索和增量入库
 
-每台设备用一个独立的本地库。任务目录只保留当前任务的检索记录、选材清单、原始证据、提示词、决策与输出。可复用的论文、参考图、图元按内容保存一份。原文件保留，来源和领域可追加。
+每台设备用一个独立的本地库。任务目录只保留当前任务的检索记录、选材清单、原始证据、提示词、决策与输出。可复用的论文、参考图、图元按内容保存一份。原文件保留，相同文件可以追加出处。
 
 ## 1. 先分清范围
 
@@ -16,28 +16,31 @@ python scripts/figure_library.py status
 
 ## 2. 查缺口再确认方向
 
-先做本机索引的只读检索。以图型、领域、构图关系、术语或论文编号组合查询。长串查询按空白分词并要求全部命中。先查关键关系，再分别查论文、图和独立素材。必要时用中英文同义词、短词、去掉图型过滤重试。图型标签可为推测值，不用一次空结果断言没有材料。
+先做本机索引的只读检索。按资料集、图型、构图关系、术语或论文编号组合查询。长串查询按空白分词并要求全部命中。先查关键关系，再分别查论文、图和独立素材。必要时用中英文同义词、短词、去掉图型过滤重试。图型标签可为推测值，不用一次空结果断言没有材料。
 
 ```powershell
 python scripts/figure_library.py search --kind paper --query "evaluation"
-python scripts/figure_library.py search --topic llm-training-eval --kind figure --family quantitative --limit 10 --save "$job/search.json"
-python scripts/figure_library.py search --general --kind figure --family quantitative
-python scripts/figure_library.py search --general --kind asset
+python scripts/figure_library.py search --collection "大模型后训练与评测" --kind figure --family quantitative --limit 10 --save "$job/search.json"
+python scripts/figure_library.py search --collection "独立图例与图元" --kind figure --family quantitative
+python scripts/figure_library.py search --collection "独立图例与图元" --kind asset
 python scripts/figure_library.py search --kind asset --query "axis" --save "$job/asset-search.json"
 ```
 
-从技能根目录运行，先设置 `$job` 为已有任务目录。total 是全库总数，matched 是匹配项数，returned 是实际返回数。默认最多返回 15 条，--limit 可调到 500。先看 status 列出的领域和专题，用已有名称查找。可在库根的 index.html 检查实际文件。
+从技能根目录运行，先设置 `$job` 为已有任务目录。total 是全库总数，matched 是匹配项数，returned 是实际返回数。默认最多返回 15 条，--limit 可调到 500。先看 status 列出的资料集名称，再把命令中的示例换成本库已有名称。可在库根的 index.html 检查实际文件。
 
-| 维度 | 填写依据 | 检索示例 |
-|---|---|---|
-| 学科领域 domain | 论文研究的学科，如人工智能、教育测量、遥感 | `--domain ai` |
-| 研究专题 topic | 围绕同一问题组织的整组资料，可跨学科。细分时同时登记上级和子专题 | `--topic llm-training-eval` |
-| 图型 family | 读者从图中读取的关系，按实际图面判断 | `--family quantitative` |
-| 通用资源 reuse | 与特定课题无关，可跨领域复用的范例或素材 | `--general --kind asset` |
+### 每份文件只有一个归属
 
-先查完整专题，再查子专题、相关领域和图型。领域与专题同时指定时取交集。另查通用图表范例和图元，单独记录用途。领域检索不会自动混入通用资源。用 `--general` 时不传领域和专题。侧栏按文件去重显示各组总量，一份文件命中多个专题时，子项之和可能大于总量。
+按收集来源确定 `collection`，填一个名称。各资料集并列，互不包含。例子如下。
 
-入库前核对论文题名、摘要和图注，在同一研究问题下沿用已有专题编号。新课题可添加自己的领域和专题。不要把任务目录、评测分组或图型写进领域。图型用 method、taxonomy、quantitative、spatial、mixed，未分类的候选用 unclassified。只有确认含多种编码时才标 mixed。无特定研究归属的图表范例和单体用 `"reuse": "general"`，省略 domain 和 topic。独立图元登记为 asset。
+| 来源 | 归档规则 |
+|---|---|
+| 大模型后训练与评测 | 这组研究的论文、配图和综述重绘图。即使拿来参考布局，仍随原文存放 |
+| 图表自动生成与复现 | 研究如何生成、还原或评估图表的论文及其配图 |
+| 独立图例与图元 | 单独收集的参考图和素材，包括从外部选取的示例与自制图元 |
+
+先查对应文献集，再单独查图例和素材。用 `--query` 查跨集关键词，用 `--family` 查图型。学科、研究问题、方法和应用场景放在 tags。图型用 method、taxonomy、quantitative、spatial、mixed 或 unclassified。旧版 domain、topic 和 reuse 只作搜索线索。
+
+新研究项目优先沿用现有来源，确有独立来源时才增加并列资料集。不得按任务文件夹或“研究大类／子方向”拆出多重归属。相同哈希已有归属时，沿用该名称登记新出处。旧库缺少归属的文件会显示为“未分配”，可核对出处后按已有哈希补登。核对各组文件数之和等于全库总数，任意两组的哈希交集为空。
 
 在 direction.json 写入 `scope="shared"`、`library_search`（主检索记录，路径相对方向文件）、`search_checksum`（该 JSON 中的 checksum）和 `library_gaps`（已有、待补、补足标准）。其他检索记录随任务保存。首次确认只报告覆盖和计划，获准后再筛图、取全文、提取或生成素材。保存文件使用新版本名。没有缺口时直接复用，仍须展示真实输入和提示词。
 
@@ -60,9 +63,8 @@ python scripts/figure_library.py search --kind asset --query "axis" --save "$job
     "figure": "Figure 2",
     "level": "original_source",
     "family": "quantitative",
-    "tags": ["分面", "共享刻度"],
-    "domain": "ai",
-    "topic": ["llm-training-eval", "llm-posttraining"]
+    "collection": "大模型后训练与评测",
+    "tags": ["分面", "共享刻度", "后训练方法"]
   }
 ]
 ```

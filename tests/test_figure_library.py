@@ -1,5 +1,7 @@
 """Offline scope, integrity and lookup checks. No user library or API required."""
 import json
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -45,6 +47,36 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(lib.lookup(items, topic="llm", family="quantitative"), [])
         self.assertEqual(lib.lookup(items, general=True), [shared])
         self.assertEqual(lib.lookup(items, general=True, family="method"), [])
+
+    def test_paper_id_does_not_match_other_papers_page_numbers(self):
+        other = dict(self.sample, paper=["FIG06"], origins=[dict(member="FIG06_p015_img01.png")])
+        self.assertEqual(lib.lookup([self.sample, other], "p01"), [self.sample])
+        self.assertEqual(lib.lookup([self.sample, other], "p015"), [other])
+
+    def test_flat_source_collections(self):
+        for value in (None, "", ["A", "B"], "A/B", "A > B", "A、B", " A"):
+            with self.assertRaises(ValueError):
+                lib.validate_collection(value)
+        lib.validate_classification(dict(collection="Corpus A", family="method"))
+        a = dict(self.sample, collection="Corpus A")
+        b = dict(self.sample, id="f-02", collection="Corpus B")
+        self.assertEqual(lib.collection_counts([a, b]), {"Corpus A": 1, "Corpus B": 1})
+        self.assertEqual(lib.lookup([a, b], collection="Corpus A"), [a])
+        self.assertEqual(lib.lookup([a, b], collection="Corpus B", family="method"), [b])
+        self.assertEqual(lib.lookup([a, b], collection="Corpus"), [])
+        lib.check_receipt(lib.receipt(dict(schema=lib.SCHEMA, scope="shared", collection="Corpus A", hits=[])))
+
+    def test_same_hash_cannot_enter_two_collections(self):
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.execute("CREATE TABLE items(sha TEXT PRIMARY KEY)")
+            db.execute("INSERT INTO items VALUES('one')")
+            self.assertEqual(lib.collection_map(db), {})
+            lib.create_collections(db)
+            lib.assign_collection(db, "one", "A")
+            lib.assign_collection(db, "one", "A")
+            with self.assertRaises(ValueError):
+                lib.assign_collection(db, "one", "B")
+            self.assertEqual(lib.collection_map(db), {"one": "A"})
 
     def test_distinct_research_and_figure_dimensions(self):
         lib.validate_classification(dict(domain="urban-resilience", family="mixed"))

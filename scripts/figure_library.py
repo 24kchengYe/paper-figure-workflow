@@ -69,7 +69,35 @@ def start(root):
         db.execute("INSERT INTO metadata VALUES (?,?)", (SCHEMA, digest((root / "policy.json").read_bytes())))
         db.execute("CREATE TABLE items (sha TEXT PRIMARY KEY, id TEXT UNIQUE, kind TEXT, path TEXT, bytes INTEGER)")
         db.execute("CREATE TABLE origins (sha TEXT REFERENCES items(sha), data TEXT, PRIMARY KEY(sha,data))")
+        create_collections(db)
         db.commit()
+
+
+def create_collections(db):
+    db.execute("CREATE TABLE IF NOT EXISTS item_collections("
+               "sha TEXT PRIMARY KEY REFERENCES items(sha), collection TEXT NOT NULL CHECK(trim(collection) <> ''))")
+
+
+def collection_map(db):
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='item_collections'").fetchone():
+        return {}  # Old catalogues remain readable before assignment.
+    return dict(db.execute("SELECT sha,collection FROM item_collections"))
+
+
+def validate_collection(value):
+    if not isinstance(value, str) or not value or value != value.strip() or any(
+            ch in value for ch in "/\\>›→|,，、;；\n\r\t"):
+        raise ValueError("Choose one flat source collection for the file")
+    return value
+
+
+def assign_collection(db, sha, value):
+    # One owner per file, including when a new provenance record is added.
+    value = validate_collection(value)
+    db.execute("INSERT OR IGNORE INTO item_collections(sha,collection) VALUES(?,?)", (sha, value))
+    owner = db.execute("SELECT collection FROM item_collections WHERE sha=?", (sha,)).fetchone()[0]
+    if owner != value:
+        raise ValueError(f"Already filed in {owner!r}. Use that collection when adding provenance.")
 
 
 def connect(root, edit=False):
@@ -126,7 +154,7 @@ def validate_classification(entry):
     if general:
         if subject or entry.get("topic") or entry.get("kind") == "paper":
             raise ValueError("General examples and components have no domain or research topic")
-    elif not subject.strip() or subject.strip().casefold() in {
+    elif (not subject.strip() and not entry.get("collection")) or subject.strip().casefold() in {
         "mixed", "stats", "quantitative", "method", "taxonomy", "spatial", "universal",
         "unclassified", "any", "统计图例", "混合图例", "跨领域通用", "统计图", "混合图", "框架图", "方法图"
     }:
@@ -144,6 +172,7 @@ def register(root, db, rules, entry, base):
     if not all(isinstance(entry.get(k), str) and entry[k].strip() for k in
                ["path", "title", "source", "kind", "sha256"]):
         raise ValueError("Record path, title, source, kind, sha256")
+    collection = validate_collection(entry.get("collection"))
     validate_classification(entry)
     kind = entry["kind"]
     origin = (base / entry["path"]).resolve(strict=True)
@@ -194,17 +223,21 @@ def register(root, db, rules, entry, base):
         raise ValueError("Archive checksum mismatch")
     uid = known[2] if known else f"{kind[0]}-{sha[:20]}"
     db.execute("INSERT OR IGNORE INTO items VALUES(?,?,?,?,?)", (sha, uid, kind, rel, len(raw)))
-    metadata = {k: v for k, v in entry.items() if k not in ("path", "sha256", "kind", "scope")}
+    create_collections(db)
+    assign_collection(db, sha, collection)
+    metadata = {k: v for k, v in entry.items() if k not in ("path", "sha256", "kind", "scope", "collection")}
     metadata["origin"] = str(origin)
     db.execute("INSERT OR IGNORE INTO origins VALUES(?,?)", (sha, encode(metadata)))
     return uid
 
 
 def catalog(root, db):
+    owners = collection_map(db)
     groups = {}
     for sha, uid, kind, rel, size, data in db.execute(
             "SELECT sha,id,kind,path,bytes,data FROM items JOIN origins USING(sha) ORDER BY sha,data"):
         row = groups.setdefault(sha, dict(id=uid, kind=kind, path=rel, sha256=sha, size=size, origins=[]))
+        row["collection"] = owners.get(sha, "未分配")
         row["origins"].append(json.loads(data))
     for row in groups.values():
         row["origins"].sort(key=lambda a: (-a.get("priority", 0), a["title"]))
@@ -229,10 +262,16 @@ def catalog(root, db):
     return sorted(groups.values(), key=lambda a: (-a["priority"], a["paper"], a["title"], a["id"]))
 
 
-def lookup(rows, query="", kind=None, domain=None, family=None, limit=15, *, topic=None, general=False):
+def lookup(rows, query="", kind=None, domain=None, family=None, limit=15, *, topic=None, general=False, collection=None):
     tokens = query.casefold().split()
+    codes = {p.casefold() for row in rows for p in row["paper"] if re.fullmatch(r"[A-Za-z]+[0-9]+", p)}
+    requested = codes.intersection(tokens)
     matches = []
     for row in rows:
+        if requested and not requested.issubset({p.casefold() for p in row["paper"]}):
+            continue
+        if collection and row.get("collection") != collection:
+            continue
         if kind and row["kind"] != kind:
             continue
         if general and not row.get("general"):
@@ -243,7 +282,7 @@ def lookup(rows, query="", kind=None, domain=None, family=None, limit=15, *, top
             continue
         if family and family not in row["family"] and "any" not in row["family"]:
             continue
-        fields = [row["id"], row["title"], *row["paper"], *row["family"], *row["domain"], *row.get("topic", []), *row["tags"]]
+        fields = [row["id"], row["title"], row.get("collection", ""), *row["paper"], *row["family"], *row["domain"], *row.get("topic", []), *row["tags"]]
         for origin in row["origins"]:
             fields += [str(origin.get(f, "")) for f in
                        ("paper_title", "title", "source", "caption", "member", "figure", "borrow", "page_hint")]
@@ -253,7 +292,7 @@ def lookup(rows, query="", kind=None, domain=None, family=None, limit=15, *, top
     return matches[:limit]
 
 
-def search(root, query, kind=None, domain=None, family=None, limit=15, *, topic=None, general=False):
+def search(root, query, kind=None, domain=None, family=None, limit=15, *, topic=None, general=False, collection=None):
     if general and (domain or topic):
         raise ValueError("Query general resources separately from research domains and topics")
     if not 1 <= limit <= 500:
@@ -262,7 +301,7 @@ def search(root, query, kind=None, domain=None, family=None, limit=15, *, topic=
         rules = policy(root, db)
         rows = catalog(root, db)
     hits = []
-    matched = lookup(rows, query, kind, domain, family, len(rows), topic=topic, general=general)
+    matched = lookup(rows, query, kind, domain, family, len(rows), topic=topic, general=general, collection=collection)
     for r in matched[:limit]:
         x = {k: v for k, v in r.items() if k not in {"origins", "size", "priority", "preview"}}
         file = (root / x["path"]).resolve(strict=True)
@@ -274,7 +313,7 @@ def search(root, query, kind=None, domain=None, family=None, limit=15, *, topic=
                 x[k] = r["origins"][0][k]
         hits.append(x)
     return dict(schema=SCHEMA, scope="shared", policy=stamp(rules), query=query, kind=kind,
-                domain=domain, topic=topic, general=general, family=family, limit=limit, total=len(rows), matched=len(matched), returned=len(hits), hits=hits)
+                collection=collection, domain=domain, topic=topic, general=general, family=family, limit=limit, total=len(rows), matched=len(matched), returned=len(hits), hits=hits)
 
 
 def receipt(result):
@@ -287,7 +326,7 @@ def check_receipt(info):
         raise ValueError("Library search record changed")
     if data.get("scope") != "shared" or not isinstance(data.get("hits"), list):
         raise ValueError("Invalid library search record")
-    if not any(data.get(f) for f in ("query", "domain", "topic", "general", "family", "kind")):
+    if not any(data.get(f) for f in ("query", "collection", "domain", "topic", "general", "family", "kind")):
         raise ValueError("Provide a scoped library search")
     return data
 
@@ -324,6 +363,14 @@ def enforce(plan, base):
             if not db.execute("SELECT 1 FROM items WHERE sha=? AND id=?", (hit["sha256"], hit["id"])).fetchone():
                 raise ValueError("Library hit unavailable")
     return mode, rules
+
+
+def collection_counts(rows):
+    counts = {}
+    for row in rows:
+        owner = row["collection"]
+        counts[owner] = counts.get(owner, 0) + 1
+    return counts
 
 
 def summary(rows):
@@ -381,8 +428,9 @@ def main():
     find = cmds.add_parser("search")
     find.add_argument("--query", default="")
     find.add_argument("--kind", choices=KINDS)
-    find.add_argument("--domain", help="Research field only, e.g. ai")
-    find.add_argument("--topic", help="Research topic, e.g. llm-posttraining")
+    find.add_argument("--collection", help="Exact source collection name from status")
+    find.add_argument("--domain", help="Optional subject metadata filter")
+    find.add_argument("--topic", help="Optional topic keyword filter")
     find.add_argument("--general", action="store_true", help="Only cross-domain figures and assets")
     find.add_argument("--family")
     find.add_argument("--limit", type=int, default=15)
@@ -394,7 +442,7 @@ def main():
             start(root)
         if args.action == "search":
             data = receipt(search(root, args.query, args.kind, args.domain, args.family, args.limit,
-                                  topic=args.topic, general=args.general))
+                                  topic=args.topic, general=args.general, collection=args.collection))
             if args.save:
                 check_receipt(data)
                 write_once(args.save, data)
@@ -419,9 +467,7 @@ def main():
                 paper_previews(root, rows)
                 export(root, rows)
             print(encode(dict(root=str(root), counts=summary(rows), action=args.action,
-                              domains=sorted({v for row in rows for v in row["domain"]}),
-                              topics=sorted({v for row in rows for v in row["topic"]}),
-                              general=sum(r["general"] for r in rows))))
+                              collections=collection_counts(rows))))
     except (OSError, ValueError, TypeError, KeyError, sqlite3.Error) as exc:
         ap.error(str(exc))
 
