@@ -2,6 +2,8 @@
 
 The corpus is a working library of visual evidence for a research subfield. It is not a collection of images to copy blindly.
 
+Use the [shared catalogue](shared-library.md) before extraction. Keep one approved copy per content hash across tasks. The following manifests describe source recovery and screening.
+
 ## Corpus manifest
 
 For each candidate record

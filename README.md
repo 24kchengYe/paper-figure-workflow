@@ -1,8 +1,20 @@
 # paper-figure-workflow
 
-科研图默认使用已授权的图像 API。第一次先确认建库方向，第二次查看实际选图、素材和提示词。两次都由用户在对话中决定。助手处理版本校验。详见[操作步骤](references/preparation.md)和[按图型建库提示词](references/figure-family-prompts.md)。
+普通任务先查本机共享的论文、参考图和素材，缺什么补什么。第一次确认补充方向，第二次查看实际选图、素材和提示词。主图使用已授权的图像 API。两次都由用户在对话中决定。助手处理版本校验。详见[操作步骤](references/preparation.md)和[按图型建库提示词](references/figure-family-prompts.md)。
 
-This skill prepares separate reference and asset libraries for each scientific figure. Confirm the direction before collection, then review actual materials before API generation. Preserve the audited generated main image and use SVG/HTML as an optional precision backup.
+Each project selects from one shared local catalogue. Benchmarks retrieve only from their own frozen allowlists. Confirm the direction before collection, then review actual materials before API generation. Preserve the audited generated main image and use SVG/HTML as an optional precision backup.
+
+## 跨会话资料库
+
+见[配置与入库流程](references/shared-library.md)。从技能根目录运行。首次部署可用 `python scripts/figure_library.py init` 初始化。已有库先检查路径，避免重复建库。Python 3.10+，PDF 核验与预览需要 PyMuPDF。
+
+```powershell
+python scripts/figure_library.py status
+python scripts/figure_library.py search --kind figure --family method
+python scripts/figure_library.py search --kind asset
+```
+
+同一文件可归属多个领域。库根的 `index.html` 可离线浏览。配置、论文、图元、索引和评测数据均留在本机。普通任务使用检索记录，评测任务使用独立许可清单。两种模式均在准备和调用前检查。
 
 ## Default overview
 
@@ -37,8 +49,9 @@ The main skill specification is [SKILL.md](SKILL.md).
 
 ```text
 research task
-  → user confirms direction and sufficiency criteria
-  → targeted references and reusable assets by figure family
+  → query the local catalogue or the dedicated benchmark allowlist
+  → user confirms direction, gaps and sufficiency criteria
+  → reuse relevant references and assets, fill approved gaps
   → source-locked content ledger
   → ordered references and prompt
   → user reviews and confirms the actual inputs

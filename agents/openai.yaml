@@ -1,4 +1,4 @@
 interface:
   display_name: "Default Scientific Figure Workflow"
-  short_description: "科研绘图先确认建库方向，再确认选图和素材，最后通过图像 API 生成主图"
-  default_prompt: "用 $paper-figure-workflow 画科研图。先等我确认建库方向，再展示实际参考图、素材和提示词，等我确认后调用已授权的图像 API 出图。"
+  short_description: "科研绘图先查共享库、按缺口补充，两次确认后通过图像 API 生成主图"
+  default_prompt: "用 $paper-figure-workflow 画科研图。先查共享库，评测只查冻结白名单。等我确认补充方向，再展示实际参考图、素材和提示词，等我确认后调用已授权的图像 API 出图。"

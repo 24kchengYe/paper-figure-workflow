@@ -1,0 +1,395 @@
+"""Shared offline scientific figure catalogue. No network, model calls or recursive discovery."""
+from __future__ import annotations
+
+import argparse
+from contextlib import closing
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sqlite3
+from functools import lru_cache
+import unicodedata
+
+CONFIG = Path.home() / ".config" / "paper-figure-workflow" / "library.json"
+KINDS = ("paper", "figure", "asset")
+TYPES = {".png", ".jpg", ".jpeg", ".webp", ".jpx", ".svg", ".pdf", ".eps", ".tif", ".tiff"}
+LEVELS = {"arxiv_source", "original_source", "pdf_embedded", "tight_crop", "curated",
+          "local_diagram", "transparent_icon", "pdf", "component", "code"}
+SCHEMA = "paper-figure-library/1"
+
+
+def encode(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True)
+
+
+def load(path):
+    return path.read_text(encoding="utf-8-sig")
+
+
+def write_once(path, data):
+    with path.open("x", encoding="utf-8") as stream:
+        stream.write(encode(data) + "\n")
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def stamp(data):
+    return digest(encode(data).encode())
+
+
+def normalized(value):
+    text = unicodedata.normalize("NFKD", value).casefold()
+    return "".join(c for c in text if c.isalnum())
+
+
+def home():
+    raw = os.environ.get("PAPER_FIGURE_LIBRARY")
+    if not raw and CONFIG.is_file():
+        raw = json.loads(load(CONFIG))["root"]
+    folder = Path(raw).expanduser() if raw else Path.home() / "paper-figure-library"
+    if not folder.is_absolute():
+        raise ValueError("Use an absolute library path")
+    return folder.resolve()
+
+
+def start(root):
+    root.mkdir(parents=True, exist_ok=True)
+    if (root / "catalog.sqlite").exists():
+        raise ValueError("Existing library. Use status instead of reinitializing.")
+    if not (root / "policy.json").exists():
+        write_once(root / "policy.json", dict(excluded_roots=[], blocked_sha256=[],
+                                              blocked_titles=[], blocked_sources=[]))
+    with closing(sqlite3.connect(root / "catalog.sqlite")) as db:
+        db.execute("PRAGMA journal_mode=PERSIST")
+        db.execute("CREATE TABLE metadata (version TEXT, policy TEXT)")
+        db.execute("INSERT INTO metadata VALUES (?,?)", (SCHEMA, digest((root / "policy.json").read_bytes())))
+        db.execute("CREATE TABLE items (sha TEXT PRIMARY KEY, id TEXT UNIQUE, kind TEXT, path TEXT, bytes INTEGER)")
+        db.execute("CREATE TABLE origins (sha TEXT REFERENCES items(sha), data TEXT, PRIMARY KEY(sha,data))")
+        db.commit()
+
+
+def connect(root, edit=False):
+    uri = (root / "catalog.sqlite").as_uri() + ("?mode=rw" if edit else "?mode=ro")
+    db = sqlite3.connect(uri, uri=True, timeout=90)
+    if edit:
+        db.execute("PRAGMA journal_mode=PERSIST")
+        db.execute("PRAGMA foreign_keys=ON")
+    return db
+
+
+def policy(root, db):
+    raw = (root / "policy.json").read_bytes()
+    if db.execute("SELECT * FROM metadata").fetchall() != [(SCHEMA, digest(raw))]:
+        raise ValueError("Library policy changed. Check exclusions and build a new verified catalogue.")
+    return json.loads(raw)
+
+
+@lru_cache(maxsize=128)
+def excluded(path):
+    return Path(path).resolve()
+
+
+def guard(rules, path, sha, title="", source=""):
+    if sha in rules["blocked_sha256"] or normalized(title) in rules["blocked_titles"]:
+        raise ValueError("Reserved or superseded material")
+    if any(path.is_relative_to(excluded(d)) for d in rules["excluded_roots"]):
+        raise ValueError("Outside the shared retrieval scope")
+    if any(s in source for s in rules["blocked_sources"]):
+        raise ValueError("Blocked source")
+    if any(x.casefold() in {"evaluation", "reserve", "targets", "holdout", "ground_truth",
+                             "experiments", "benchmarks", "candidate_pages"} for x in path.parts):
+        raise ValueError("Do not ingest test, experimental or page folders")
+
+
+def image_extension(header, fallback):
+    if header.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if header.startswith(b"RIFF") and header[8:12] == b"WEBP":
+        return ".webp"
+    if header.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if b"<svg" in header.lower() and fallback not in {".py", ".r", ".txt", ".json", ".pdf"}:
+        return ".svg"
+    return fallback
+
+
+def register(root, db, rules, entry, base):
+    if entry.get("scope") != "shared" or entry.get("level") not in LEVELS:
+        raise ValueError("Require explicit shared scope and a supported extraction level")
+    if not all(isinstance(entry.get(k), str) and entry[k].strip() for k in
+               ["path", "title", "source", "domain", "kind", "sha256"]):
+        raise ValueError("Record path, title, source, domain, kind, sha256")
+    kind = entry["kind"]
+    origin = (base / entry["path"]).resolve(strict=True)
+    ext = origin.suffix.lower()
+    if kind not in KINDS or ext not in (TYPES | ({".py", ".r", ".txt", ".json"} if kind == "asset" else set())):
+        raise ValueError("Unsupported material")
+    if kind == "paper" and (ext != ".pdf" or entry["level"] != "pdf"):
+        raise ValueError("A paper must be a PDF")
+    if kind != "paper" and entry["level"] == "pdf":
+        raise ValueError("Do not register full papers as visuals")
+    sha = entry["sha256"]
+    guard(rules, origin, sha, entry.get("paper_title") or entry["title"], entry["source"])
+    raw = origin.read_bytes()
+    if not raw or digest(raw) != sha:
+        raise ValueError(f"Expected different bytes for {origin.name}")
+    if kind == "figure" and ext == ".pdf":
+        import fitz
+        with fitz.open(stream=raw, filetype="pdf") as doc:
+            if not doc.is_pdf or doc.needs_pass or not doc.page_count:
+                raise ValueError("Unreadable figure file")
+            if doc.page_count > 1:
+                if entry["level"] not in {"arxiv_source", "original_source"}:
+                    raise ValueError("Supply a single original vector figure")
+                entry = dict(entry, tags=sorted(set(entry.get("tags", [])) | {"多页源文件，仅筛选"}))
+    if kind == "paper":
+        import fitz
+        with fitz.open(stream=raw, filetype="pdf") as doc:
+            if not doc.is_pdf or doc.needs_pass or not doc.page_count:
+                raise ValueError("Unreadable PDF")
+            if normalized(entry["title"]) not in normalized(doc[0].get_text()):
+                raise ValueError("Check paper title against the first page")
+            for page in doc:
+                _ = page.rect
+            entry = dict(entry, pages=len(doc))
+    ext = image_extension(raw[:1024], ext)
+    known = db.execute("SELECT kind,path FROM items WHERE sha=?", (sha,)).fetchone()
+    if known and known[0] != kind:
+        raise ValueError("Identical bytes already registered in a different role")
+    rel = known[1] if known else f"{kind}s/{sha[:2]}/{sha}{ext}"
+    target = (root / rel).resolve()
+    if not target.is_relative_to(root):
+        raise ValueError("Invalid storage path")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists():
+        with target.open("xb") as out:
+            out.write(raw)
+    if digest(target.read_bytes()) != sha:
+        raise ValueError("Archive checksum mismatch")
+    uid = f"{kind[0]}-{sha[:20]}"
+    db.execute("INSERT OR IGNORE INTO items VALUES(?,?,?,?,?)", (sha, uid, kind, rel, len(raw)))
+    metadata = {k: v for k, v in entry.items() if k not in ("path", "sha256", "kind", "scope")}
+    metadata["origin"] = str(origin)
+    db.execute("INSERT OR IGNORE INTO origins VALUES(?,?)", (sha, encode(metadata)))
+    return uid
+
+
+def catalog(root, db):
+    groups = {}
+    for sha, uid, kind, rel, size, data in db.execute(
+            "SELECT sha,id,kind,path,bytes,data FROM items JOIN origins USING(sha) ORDER BY sha,data"):
+        row = groups.setdefault(sha, dict(id=uid, kind=kind, path=rel, sha256=sha, size=size, origins=[]))
+        row["origins"].append(json.loads(data))
+    for row in groups.values():
+        row["origins"].sort(key=lambda a: (-a.get("priority", 0), a["title"]))
+        primary = row["origins"][0]
+        row.update({k: primary[k] for k in ["title", "level", "source"]})
+        for field in ["domain", "paper", "family", "tags"]:
+            values = set()
+            for a in row["origins"]:
+                x = a.get(field)
+                if x:
+                    values.update(x if isinstance(x, list) else [x])
+            row[field] = sorted(values)
+        row["priority"] = primary.get("priority", 0)
+        thumb = "previews/" + row["sha256"] + ".jpg"
+        if (root / thumb).is_file():
+            row["preview"] = thumb
+        if len(row["family"]) > 1 and "unclassified" in row["family"]:
+            row["family"].remove("unclassified")
+        if primary.get("level") == "curated" and "待筛" in row["tags"]:
+            row["tags"].remove("待筛")
+    return sorted(groups.values(), key=lambda a: (-a["priority"], a["paper"], a["title"], a["id"]))
+
+
+def lookup(rows, query="", kind=None, domain=None, family=None, limit=15):
+    tokens = query.casefold().split()
+    matches = []
+    for row in rows:
+        if kind and row["kind"] != kind:
+            continue
+        if domain and domain not in row["domain"] and "universal" not in row["domain"]:
+            continue
+        if family and family not in row["family"] and "any" not in row["family"]:
+            continue
+        fields = [row["id"], row["title"], *row["paper"], *row["family"], *row["domain"], *row["tags"]]
+        for origin in row["origins"]:
+            fields += [str(origin.get(f, "")) for f in
+                       ("paper_title", "title", "source", "caption", "member", "figure", "borrow", "page_hint")]
+        haystack = " ".join(fields).casefold()
+        if all(x in haystack for x in tokens):
+            matches.append(row)
+    return matches[:limit]
+
+
+def search(root, query, kind=None, domain=None, family=None, limit=15):
+    if not 1 <= limit <= 500:
+        raise ValueError("Use a limit between 1 and 500")
+    with closing(connect(root)) as db:
+        rules = policy(root, db)
+        rows = catalog(root, db)
+    hits = []
+    matched = lookup(rows, query, kind, domain, family, len(rows))
+    for r in matched[:limit]:
+        x = {k: v for k, v in r.items() if k not in {"origins", "size", "priority", "preview"}}
+        file = (root / x["path"]).resolve(strict=True)
+        if not file.is_relative_to(root / (r["kind"] + "s")):
+            raise ValueError("File outside library")
+        x["path"] = str(file)
+        for k in ("page", "figure", "member", "paper_title", "caption", "page_hint"):
+            if r["origins"][0].get(k):
+                x[k] = r["origins"][0][k]
+        hits.append(x)
+    return dict(schema=SCHEMA, scope="shared", policy=stamp(rules), query=query, kind=kind,
+                domain=domain, family=family, limit=limit, total=len(rows), matched=len(matched), returned=len(hits), hits=hits)
+
+
+def receipt(result):
+    return dict(result, checksum=stamp(result))
+
+
+def check_receipt(info):
+    data = dict(info)
+    if data.pop("checksum", None) != stamp(data) or data.get("schema") != SCHEMA:
+        raise ValueError("Library search record changed")
+    if data.get("scope") != "shared" or not isinstance(data.get("hits"), list):
+        raise ValueError("Invalid library search record")
+    if not any(data.get(f) for f in ("query", "domain", "family", "kind")):
+        raise ValueError("Provide a scoped library search")
+    return data
+
+
+def enforce(plan, base):
+    """Bind the first review to a local lookup or an isolated benchmark allowlist."""
+    mode = plan.get("scope")
+    if mode == "benchmark":
+        if not plan.get("allowlist") or not plan.get("allowlist_sha256"):
+            raise ValueError("Specify a frozen benchmark allowlist and hash")
+        path = (base / plan["allowlist"]).resolve(strict=True)
+        raw = path.read_bytes()
+        if digest(raw) != plan.get("allowlist_sha256"):
+            raise ValueError("Benchmark allowlist changed")
+        allowed = set()
+        for line in raw.decode("utf-8-sig").splitlines():
+            row = json.loads(line)
+            if row.get("role") != "reference" or "case" in row or not re.fullmatch("[a-f0-9]{64}", row.get("sha256", "")):
+                raise ValueError("Only allowlisted references are permitted")
+            allowed.add(row["sha256"])
+        return mode, allowed
+    if mode != "shared" or not plan.get("library_search") or not plan.get("library_gaps"):
+        raise ValueError("Search the shared library first. Record scope, library_search and library_gaps")
+    record = json.loads(load(base / plan["library_search"]))
+    result = check_receipt(record)
+    if plan.get("search_checksum") != record["checksum"]:
+        raise ValueError("Use the search checksum for this direction")
+    root = home()
+    with closing(connect(root)) as db:
+        rules = policy(root, db)
+        if result["policy"] != stamp(rules):
+            raise ValueError("Wrong library policy")
+        for hit in result["hits"]:
+            if not db.execute("SELECT 1 FROM items WHERE sha=? AND id=?", (hit["sha256"], hit["id"])).fetchone():
+                raise ValueError("Library hit unavailable")
+    return mode, rules
+
+
+def summary(rows):
+    return {k: sum(x["kind"] == k for x in rows) for k in KINDS}
+
+
+def check(root, rows, rules):
+    for row in rows:
+        path = (root / row["path"]).resolve(strict=True)
+        if not path.is_relative_to(root / (row["kind"] + "s")) or digest(path.read_bytes()) != row["sha256"]:
+            raise ValueError(f"Missing or changed object {row['id']}")
+        for a in row["origins"]:
+            guard(rules, Path(a["origin"]), row["sha256"], a.get("paper_title") or a["title"], a["source"])
+
+
+def paper_previews(root, rows):
+    """Create browser thumbnails for new vector files without changing their source."""
+    for row in rows:
+        if "preview" in row or not row["path"].endswith(".pdf"):
+            continue
+        import fitz
+        name = "previews/" + row["sha256"] + ".jpg"
+        with fitz.open(root / row["path"]) as pdf:
+            page = pdf[0]
+            scale = min(5, 840 / max(page.rect.width, page.rect.height))
+            data = page.get_pixmap(matrix=fitz.Matrix(scale, scale)).tobytes("jpeg")
+        (root / "previews").mkdir(exist_ok=True)
+        with (root / name).open("xb") as out:
+            out.write(data)
+        row["preview"] = name
+
+
+def export(root, rows):
+    template = Path(__file__).resolve().parents[1] / "references" / "library.html"
+    public = []
+    for row in rows:
+        entry = dict(row)
+        entry["origins"] = [{k: v for k, v in a.items() if k != "origin"} for a in row["origins"]]
+        public.append(entry)
+    notes = '<a href="library-notes.html">归档与隔离 ↗</a>' if (root / "library-notes.html").is_file() else ""
+    data = encode(public).replace("<", r"\u003c")
+    (root / "index.html").write_text(load(template).replace("__NOTES__", notes).replace("__CATALOG__", data), encoding="utf-8")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--root", type=Path, help="Override catalogue location for this command only")
+    cmds = ap.add_subparsers(dest="action", required=True)
+    cmds.add_parser("init")
+    cmds.add_parser("status")
+    cmds.add_parser("audit")
+    cmds.add_parser("export")
+    add = cmds.add_parser("add")
+    add.add_argument("--manifest", type=Path, required=True)
+    find = cmds.add_parser("search")
+    find.add_argument("--query", default="")
+    find.add_argument("--kind", choices=KINDS)
+    find.add_argument("--domain")
+    find.add_argument("--family")
+    find.add_argument("--limit", type=int, default=15)
+    find.add_argument("--save", type=Path)
+    args = ap.parse_args()
+    try:
+        root = args.root.resolve() if args.root else home()
+        if args.action == "init":
+            start(root)
+        if args.action == "search":
+            data = receipt(search(root, args.query, args.kind, args.domain, args.family, args.limit))
+            if args.save:
+                check_receipt(data)
+                write_once(args.save, data)
+            print(encode(data))
+            return
+        with closing(connect(root, args.action == "add")) as db:
+            rules = policy(root, db)
+            if args.action == "add":
+                entries = json.loads(load(args.manifest))
+                if not isinstance(entries, list) or not entries:
+                    raise ValueError("Supply a nonempty array")
+                with db:
+                    db.execute("BEGIN IMMEDIATE")
+                    for item in entries:
+                        register(root, db, rules, item, args.manifest.parent)
+            rows = catalog(root, db)
+            if args.action == "audit":
+                if db.execute("PRAGMA integrity_check").fetchone() != ("ok",):
+                    raise ValueError("SQLite integrity error")
+                check(root, rows, rules)
+            if args.action in {"export", "add"}:
+                paper_previews(root, rows)
+                export(root, rows)
+            print(encode(dict(root=str(root), counts=summary(rows), action=args.action)))
+    except (OSError, ValueError, TypeError, KeyError, sqlite3.Error) as exc:
+        ap.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

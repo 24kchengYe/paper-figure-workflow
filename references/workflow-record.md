@@ -6,7 +6,9 @@ Use this template beside a figure when the work must be reproducible or handed o
 
 - request id
 - date and timezone
-- source paths or identifiers
+- catalogue search and checksum, or frozen benchmark allowlist and digest
+- coverage, gaps, shared additions and task-only exclusions
+- source paths, material IDs and hashes
 - intended reader and delivery size
 - requested output formats
 

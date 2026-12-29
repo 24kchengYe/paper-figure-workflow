@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<title>科研绘图资料库</title>
+<style>
+:root{--bg:#f4f5f2;--ink:#192e2a;--muted:#546561;--line:#d9dfdb;--green:#006353;--lite:#dfefe9;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI","Microsoft YaHei",Arial,sans-serif}
+button,a,select,input{font:inherit;color:inherit}a{color:var(--green);text-underline-offset:4px}button,select{cursor:pointer}button{border:none;background:transparent;padding:0}
+button:hover,a:hover{color:#007c66}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #da9034;outline-offset:2px}
+header{background:var(--ink);color:white;padding:0 3vw;display:flex;align-items:center;gap:24px;min-height:76px}
+h1{display:flex;align-items:center;font-size:22px;letter-spacing:.5px;margin:0;gap:13px}
+header svg{width:30px;height:33px}header label{flex:1;max-width:630px;margin:auto;position:relative}
+input{background:#fff;color:var(--ink);border:0;width:100%;padding:10px 40px 10px 14px;border-radius:6px}
+kbd{position:absolute;right:13px;top:9px;color:#63716c;border:1px solid var(--line);padding:0 6px;border-radius:4px}
+header a,header a:hover{color:white;font-size:14px}header span{color:#c3d8cc;font-size:13px}
+main{display:grid;grid-template-columns:202px minmax(0,1fr);gap:34px;margin:auto;padding:30px 3vw 50px;max-width:2000px}
+aside h2{font-size:13px;color:var(--muted);margin:8px 8px 12px}
+aside button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 10px;gap:6px;border-radius:5px;text-align:left}
+aside button[aria-pressed=true]{background:#dcebe4;color:#005747;font-weight:650}
+aside b,nav b{font:500 13px Consolas,monospace;color:var(--muted)}
+hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+aside p{font-size:13px;color:var(--muted);line-height:1.8;margin:0 9px 12px}
+nav,.line{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+nav{border-bottom:1px solid #cdd7d0}nav button{display:flex;align-items:baseline;gap:8px;font-size:19px;font-weight:650;padding:2px 2px 14px;border-bottom:3px solid transparent}
+nav button[aria-pressed=true]{border-color:var(--green);color:var(--green)}
+nav b{font-size:15px}.line{gap:10px;margin:17px 0;min-height:38px;font-size:14px}
+.line strong{margin-right:auto}.line button{padding:5px;color:var(--green)}select,.pages button,dialog button{border:1px solid #cbd4ce;background:white;border-radius:5px;padding:7px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,298px),1fr));gap:17px}
+.card{overflow:hidden;display:flex;flex-direction:column;text-align:left;background:white;border:1px solid var(--line);border-radius:8px}
+.card:hover{border-color:var(--green);box-shadow:0 2px 10px #112f1710}
+.visual{height:205px;width:100%;display:grid;place-items:center;position:relative;padding:13px;border-bottom:1px solid #e8edea}
+.visual img{position:absolute;inset:6%;width:88%;height:88%;object-fit:contain}
+.visual.asset{height:185px;background:repeating-conic-gradient(#f4f6f5 0% 25%,#fff 0% 50%) 50% / 20px 20px}
+.asset img{inset:14%;width:72%;height:72%}.info{padding:13px 15px 16px;width:100%}
+.info strong{font-size:16px;line-height:1.4;font-weight:600;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.meta{display:flex;align-items:center;gap:8px;font:12px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--muted);margin-bottom:6px}
+.meta em{font-style:normal;font-weight:650;background:var(--lite);color:var(--green);border-radius:3px;padding:1px 6px}
+.meta i{font-style:normal;margin-left:auto}.sub{font-size:13px;display:block;color:var(--muted);margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.paperCard{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;gap:12px;padding:14px;background:white;border-bottom:1px solid var(--line);text-align:left;width:100%}
+.paperCard:hover{background:#f9fffb}.paperCard img{width:80px;height:100px;object-fit:contain;border:1px solid var(--line)}
+.paperCard .info{padding:0}.paperCard .info strong{-webkit-line-clamp:4}.paperCard .sub{white-space:normal}
+.pages{display:flex;align-items:center;justify-content:center;gap:20px;font-size:14px;margin:24px auto}
+button:disabled{opacity:.35;cursor:default}
+dialog{width:min(1320px,95vw);max-height:94vh;border:none;border-radius:10px;padding:0;color:var(--ink)}
+dialog::backdrop{background:#0a221fc0}
+.tools{padding:12px 18px;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);font-size:14px}
+.tools b{margin-right:auto}#panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,30%);overflow:auto;max-height:calc(93vh - 68px)}
+#photo{display:grid;place-items:center;padding:20px;min-height:350px}
+#photo img{max-width:100%;max-height:75vh;object-fit:contain}
+#detail{background:#f2f6f3;padding:24px;overflow-wrap:anywhere;font-size:14px}
+#detail h2{font-size:20px;margin:5px 0 15px;line-height:1.35}
+#detail p{color:#425951}#detail a,#detail button{display:inline-block;margin:3px 10px 6px 0}
+#detail code{font-size:12px}#detail summary{cursor:pointer}#detail details{margin-top:18px}
+@media(max-width:940px){main{grid-template-columns:1fr;padding:16px;gap:16px}header{padding:14px 16px;flex-wrap:wrap;gap:10px}header label{order:3;flex-basis:100%;max-width:none}header span{margin-left:auto}aside{display:flex;gap:8px;overflow:auto}aside div{display:flex;gap:6px}aside p,aside h2,aside hr{display:none}aside button{width:auto;white-space:nowrap;border:1px solid var(--line);padding:5px 10px}nav{gap:15px}nav button{font-size:16px;padding-bottom:10px}#panel{display:block}.line strong{width:100%}.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr))}}
+@media(max-width:520px){header span{display:none}h1{font-size:19px}header a{margin-left:auto}#photo{min-height:180px;padding:8px}.tools{padding:10px}.tools button{padding:7px}.paperCard{grid-template-columns:55px minmax(0,1fr)}.paperCard img{width:55px;height:78px}.line{font-size:13px;gap:6px}select{max-width:40%}}
+</style></head><body>
+<header><h1><svg viewBox="0 0 34 36" aria-hidden="true" fill="none" stroke="#94dfc1" stroke-width="2"><path d="M2 10 17 2l15 8-15 8z" fill="#94dfc1"/><path d="m2 18 15 8 15-8M2 26l15 8 15-8"/></svg>科研绘图资料库</h1>
+<label><input type="search" id="q" placeholder="搜索编号、题名、图注或素材" aria-label="搜索"><kbd>/</kbd></label><span>本机共享库</span>__NOTES__</header>
+<main><aside><h2>按领域浏览</h2><div id="domains"></div><hr><h2>快速筛选</h2><div id="choices"></div><hr><p>展开单项可查出处、论文页码和文件校验值。图型标签用于初筛，选用前请核对原文。</p><p>仅显示共享资料。评测任务单独查冻结清单。</p></aside>
+<section><nav id="kinds"></nav><div class="line"><strong id="count" aria-live="polite"></strong><select id="family" aria-label="图型"></select><select id="level" aria-label="来源"></select><button id="reset">重置</button></div>
+<div id="results"></div><div class="pages"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div></section></main>
+<dialog id="view"><div class="tools"><b id="rank"></b><button id="back">← 上一项</button><button id="forward">下一项 →</button><button id="close">关闭</button></div><div id="panel"><div id="photo"></div><div id="detail"></div></div></dialog>
+<script type="application/json" id="records">__CATALOG__</script>
+<script>
+const $=k=>document.getElementById(k), all=JSON.parse($('records').textContent);
+const dom={'':'全部领域','llm-posttraining':'大模型后训练',evaluation:'评分与评审','agent-evaluation':'智能体评测','scientific-figure':'科研绘图生成',universal:'跨领域通用','machine-learning':'机器学习',statistics:'统计图例',mixed:'混合图例'};
+const fam={'':'全部图型',method:'框架与方法',taxonomy:'分类与比较',quantitative:'统计与数值',spatial:'空间与地图',mixed:'混合图',unclassified:'待分类',any:'通用图元'};
+const lev={'':'全部来源',arxiv_source:'作者源文件',pdf_embedded:'PDF 内嵌',original_source:'作者原图',tight_crop:'精确裁剪',curated:'选录图例',local_diagram:'综述重绘',transparent_icon:'透明单体',pdf:'论文全文',code:'代码',component:'组件'};
+const kinds={figure:'参考图',paper:'论文',asset:'素材'}, shortcuts={'历史选图':'历史选图','已纠正':'错配修正','补录':'新补全文及图','综述选图':'综述选图','外部图例':'外部图例'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+const opts=(obj)=>Object.entries(obj).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('');
+$('family').innerHTML=opts(fam);$('level').innerHTML=opts(lev);
+let kind='figure',domain='',tag='',page=0,index=0,filtered=[],limit=24;
+const paper=new Map();
+for(const x of all){
+ x.search=[x.title,...x.paper,...x.domain,...x.tags,x.id,...x.origins.flatMap(o=>[o.title,o.paper_title,o.source,o.figure,o.member,o.caption,o.page_hint]),...x.family.map(f=>fam[f]),...x.domain.map(d=>dom[d])].join(' ').toLowerCase();
+ if(x.kind==='paper') x.paper.forEach(k=>paper.set(k,x));
+}
+function control(root,options,active,fn,count){
+ $(root).replaceChildren();
+ for(let [k,v] of Object.entries(options)){
+  const b=document.createElement('button'),n=count(k);if(!n&&root!=='kinds'&&k)continue;
+  b.innerHTML=esc(v)+' <b>'+n+'</b>';b.setAttribute('aria-pressed',active===k);b.onclick=()=>{fn(k);draw()};$(root).append(b)
+ }
+}
+function clearSome(){domain=tag='';$('q').value=$('level').value=$('family').value=''}
+function draw(reset=true){
+ if(reset)page=0;
+ const q=$('q').value.trim().toLowerCase().split(/\s+/),f=$('family').value,l=$('level').value;
+ const a=all.filter(x=>(!domain||x.domain.includes(domain))&&(!tag||x.tags.includes(tag))&&(!f||x.family.includes(f))&&(!l||x.origins.some(o=>o.level===l))&&q.every(t=>x.search.includes(t)));
+ control('kinds',kinds,kind,k=>kind=k,k=>a.filter(x=>x.kind===k).length);
+ const ds=Object.fromEntries(['',...new Set(all.flatMap(x=>x.domain))].map(k=>[k,dom[k]||k]));
+ control('domains',ds,domain,k=>{clearSome();domain=k;if(k&&!all.some(x=>x.kind===kind&&x.domain.includes(k)))kind=(k==='universal'?'asset':'figure')},k=>all.filter(x=>!k||x.domain.includes(k)).length);
+ control('choices',shortcuts,tag,k=>{clearSome();tag=k;kind=k==='补录'?'paper':'figure'},k=>all.filter(x=>x.tags.includes(k)).length);
+ filtered=a.filter(x=>x.kind===kind);
+ const n=filtered.length,max=Math.max(1,Math.ceil(n/limit));page=Math.max(0,Math.min(max-1,page));
+ $('count').textContent=(tag?shortcuts[tag]:domain?dom[domain]||domain:'全部领域')+'  /  '+n+' '+(kind==='paper'?'篇':kind==='asset'?'个':'张')+(kind==='figure'?' · 含待筛候选':'');
+ const out=$('results');out.className=kind==='paper'?'':'grid';out.replaceChildren();
+ filtered.slice(page*limit,(page+1)*limit).forEach((x,i)=>{
+  const b=document.createElement('button'),o=x.origins[0],p=x.paper.join(' · '),src=x.preview||(/\.(png|jpe?g|webp)$/i.test(x.path)?x.path:'');
+  let img=src?'<img alt="" loading="lazy" src="'+esc(src)+'">':'打开源文件';
+  b.className=kind==='paper'?'paperCard':'card';
+  const sub=kind==='paper'?x.domain.map(d=>dom[d]||d).join(' · ')+'　'+all.filter(m=>m.kind==='figure'&&m.paper.some(k=>x.paper.includes(k))).length+' 张关联图':o.paper_title||o.source;
+  b.innerHTML=(kind==='paper'?img:'<div class="visual '+kind+'">'+img+'</div>')+'<div class="info"><span class="meta"><em>'+esc(p||dom[o.domain]||o.domain)+'</em>'+esc(lev[o.level]||o.level)+'<i>'+esc(o.pages?o.pages+' 页':o.page?'p. '+o.page:x.tags.includes('待筛')?'待筛':x.tags[0]||'')+'</i></span><strong>'+esc(x.title)+'</strong><span class="sub">'+esc(sub)+'</span></div>';
+  b.onclick=()=>show(page*limit+i);out.append(b)
+ });
+ if(!n)out.textContent='当前分类没有匹配项。可切换上方分类或重置筛选。';
+ $('page').textContent=(page+1)+' / '+max;$('prev').disabled=page===0;$('next').disabled=page+1===max;
+}
+const link=(url,text)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(text)+'</a>';
+function show(i){
+ if(i<0||i>=filtered.length)return;
+ index=i;const x=filtered[i],o=x.origins[0];
+ $('rank').textContent=(i+1)+' / '+filtered.length;$('back').disabled=i===0;$('forward').disabled=i===filtered.length-1;
+ let src=(/\.(png|jpe?g|webp)$/i.test(x.path)&&x.size<7000000)?x.path:x.preview;
+ $('photo').innerHTML=src?'<img alt="资料预览" src="'+esc(src)+'">':'请打开原文件';
+ const img=$('photo').querySelector('img');if(img&&x.preview)img.onerror=()=>{img.onerror=null;img.src=x.preview};
+ const sources=x.origins.map(a=>{
+  let ref=paper.get(a.paper);
+  return '<hr><b>'+esc([a.paper,lev[a.level]||a.level,a.figure,a.page?'p. '+a.page:''].filter(Boolean).join(' · '))+'</b>'+
+  (a.paper_title&&x.kind!=='paper'?'<p>'+esc(a.paper_title)+'</p>':'')+
+  (a.caption?'<p>'+esc(a.caption)+'</p>':'')+
+  (a.page_hint?'<p><b>同页图注线索 · 对应关系待核</b><br>'+esc(a.page_hint)+'</p>':'')+
+  (a.member?'<p>'+esc(a.member)+'</p>':'')+
+  (ref&&x.kind!=='paper'?link(ref.path+(a.page?'#page='+a.page:''),'论文全文'):'')+
+  (/^https?:\/\//i.test(a.source)?link(a.source,'来源网页'):'<p>'+esc(a.source)+'</p>')
+ }).join('');
+ $('detail').innerHTML='<small>'+esc(x.domain.map(d=>dom[d]||d).join(' · '))+'</small><h2>'+esc(x.title)+'</h2>'+
+ link(x.path,'打开原文件')+(x.kind==='paper'&&x.paper.length?'<button id="related">查看关联图</button>':'')+
+ '<p>'+esc(x.family.map(f=>fam[f]||f).concat(x.tags).join(' · '))+'</p>'+sources+
+ '<details><summary>文件信息</summary><code>'+esc(x.id)+'<br>SHA-256<br>'+esc(x.sha256)+'<br>'+esc(x.path)+'</code></details>';
+ if($('related'))$('related').onclick=()=>{$('view').close();clearSome();kind='figure';$('q').value=x.paper[0];draw()};
+ if(!$('view').open)$('view').showModal();$('panel').scrollTop=0
+}
+$('reset').onclick=()=>{clearSome();kind='figure';draw()};
+$('q').oninput=()=>{const t=$('q').value.trim().toLowerCase();if(t&&!all.some(x=>x.kind===kind&&x.search.includes(t))){const hit=all.find(x=>x.search.includes(t));if(hit)kind=hit.kind}draw()};
+$('level').onchange=$('family').onchange=()=>draw();
+for(const [b,d] of [['prev',-1],['next',1]])$(b).onclick=()=>{page+=d;draw(false);window.scrollTo(0,0)};
+$('close').onclick=()=>$('view').close();$('back').onclick=()=>show(index-1);$('forward').onclick=()=>show(index+1);
+document.addEventListener('keydown',e=>{
+ if($('view').open){if(e.key==='ArrowLeft')show(index-1);if(e.key==='ArrowRight')show(index+1)}
+ else if(e.key==='/'&&e.target.tagName!=='INPUT'){e.preventDefault();$('q').focus()}
+});
+function route(){const p=new URLSearchParams(location.hash.slice(1));clearSome();kind=Object.hasOwn(kinds,p.get('kind'))?p.get('kind'):'figure';$('q').value=p.get('q')||'';tag=p.get('tag')||'';draw()}
+window.onhashchange=route;route()
+</script></body></html>

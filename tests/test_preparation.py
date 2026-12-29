@@ -36,6 +36,8 @@ class Preparation(unittest.TestCase):
             enough_when="All units verified", profiles=["alpha", "beta"],
             model="image-test", size="1536x1024", quality="high",
         )
+        self.plan.update(scope="shared", library_search="search.json",
+                         search_checksum="fixture", library_gaps="axis labels")
         self.items = [
             dict(id="R", role="structure", path="reference.png", order=1,
                  source="Layout example", borrow="Axes", exclude="Values"),
@@ -50,6 +52,8 @@ class Preparation(unittest.TestCase):
         stack = ExitStack()
         self.addCleanup(stack.close)
         mock = stack.enter_context
+        self.scope = mock(patch.object(prep.library, "enforce", return_value=("shared", dict(
+            blocked_sha256=[], blocked_titles=[], blocked_sources=[], excluded_roots=[]))))
         mock(patch.object(Path, "open", lambda path, *a, **kw: self.open_file(path, *a, **kw)))
         mock(patch.object(Path, "resolve", lambda path: path.absolute()))
         mock(patch.object(Path, "exists", lambda path: path.name in self.files))
@@ -104,6 +108,10 @@ class Preparation(unittest.TestCase):
         self.assertNotIn("out.png", self.files)
         self.assertNotIn("out.attempts.jsonl", self.files)
         return err.getvalue()
+
+    def test_unlisted_benchmark_input_stops_before_api(self):
+        self.scope.return_value = ("benchmark", {prep.digest(self.files["reference.png"])})
+        self.assertIn("frozen allowlist", self.rejected("--approved-review", "test"))
 
     def test_stale_direction(self):
         self.plan["goal"] = "New goal"
