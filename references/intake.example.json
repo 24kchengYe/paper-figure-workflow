@@ -1,0 +1,60 @@
+[
+  {
+    "scope": "shared",
+    "kind": "paper",
+    "level": "pdf",
+    "path": "inputs/paper.pdf",
+    "sha256": "<sha256>",
+    "collection": "城市韧性",
+    "field": "城市韧性",
+    "paper": "U0001",
+    "title": "Original paper title exactly as on page one",
+    "source": "https://example.org/paper.pdf",
+    "authors": "A. Test",
+    "year": "2026",
+    "tags": [
+      "城市韧性"
+    ],
+    "field_group": "城市",
+    "field_description": "城市遭受冲击后的应对与恢复。"
+  },
+  {
+    "scope": "shared",
+    "kind": "figure",
+    "level": "original_source",
+    "path": "inputs/figure.svg",
+    "sha256": "<sha256>",
+    "collection": "城市韧性",
+    "field": "城市韧性",
+    "paper": "U0001",
+    "title": "示意图",
+    "source": "https://example.org/figure.svg",
+    "page": 1,
+    "figure": "Fig. 1",
+    "caption": "Caption as printed in the paper.",
+    "category": "方法图",
+    "family": "method",
+    "reviewed": true,
+    "tags": [
+      "结构"
+    ]
+  },
+  {
+    "scope": "shared",
+    "kind": "asset",
+    "level": "component",
+    "path": "inputs/icon.svg",
+    "sha256": "<sha256>",
+    "collection": "外部素材",
+    "field": "城市韧性",
+    "group": "外部素材",
+    "role": "表示建筑",
+    "family": "示意图",
+    "title": "建筑图元",
+    "label": "建筑",
+    "source": "https://example.org/icon.svg",
+    "tags": [
+      "建筑"
+    ]
+  }
+]

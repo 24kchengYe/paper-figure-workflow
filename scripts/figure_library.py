@@ -11,6 +11,12 @@ import re
 import sqlite3
 from functools import lru_cache
 import unicodedata
+import sys
+
+if __package__:
+    from . import domain_catalog
+else:
+    import domain_catalog
 
 CONFIG = Path.home() / ".config" / "paper-figure-workflow" / "library.json"
 KINDS = ("paper", "figure", "asset")
@@ -166,7 +172,9 @@ def validate_classification(entry):
         raise ValueError("Use a topic string or a list of topics")
 
 
-def register(root, db, rules, entry, base):
+def register(root, db, rules, entry, base, *, staged=None):
+    if any(entry.get(k) for k in ("private", "localOnly", "local_only", "isolated", "benchmark", "holdout")):
+        raise ValueError("Do not register private or isolated material")
     if entry.get("scope") != "shared" or entry.get("level") not in LEVELS:
         raise ValueError("Require explicit shared scope and a supported extraction level")
     if not all(isinstance(entry.get(k), str) and entry[k].strip() for k in
@@ -215,11 +223,14 @@ def register(root, db, rules, entry, base):
     target = (root / rel).resolve()
     if not target.is_relative_to(root):
         raise ValueError("Invalid storage path")
-    target.parent.mkdir(parents=True, exist_ok=True)
     if not target.exists():
-        with target.open("xb") as out:
-            out.write(raw)
-    if digest(target.read_bytes()) != sha:
+        if staged is not None:
+            staged[rel] = raw
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("xb") as out:
+                out.write(raw)
+    if target.exists() and digest(target.read_bytes()) != sha:
         raise ValueError("Archive checksum mismatch")
     uid = known[2] if known else f"{kind[0]}-{sha[:20]}"
     db.execute("INSERT OR IGNORE INTO items VALUES(?,?,?,?,?)", (sha, uid, kind, rel, len(raw)))
@@ -291,13 +302,16 @@ def lookup(rows, query="", kind=None, domain=None, family=None, limit=15, *, top
         for origin in row["origins"]:
             fields += [str(origin.get(f, "")) for f in
                        ("paper_title", "title", "source", "caption", "member", "figure", "borrow", "page_hint")]
+        fields += [str(row.get(k, "")) for k in ("role", "label", "field", "category")]
         haystack = " ".join(fields).casefold()
         if all(x in haystack for x in tokens):
             matches.append(row)
     return matches[:limit]
 
 
-def search(root, query, kind=None, domain=None, family=None, limit=15, *, topic=None, general=False, collection=None):
+def search(root, query, kind=None, domain=None, family=None, limit=15, *, topic=None, general=False,
+           collection=None, field=None):
+    """Build a shared receipt. Ordinary CLI browsing goes through the local catalogue."""
     if general and (domain or topic):
         raise ValueError("Query general resources separately from research domains and topics")
     if not 1 <= limit <= 500:
@@ -305,6 +319,22 @@ def search(root, query, kind=None, domain=None, family=None, limit=15, *, topic=
     with closing(connect(root)) as db:
         rules = policy(root, db)
         rows = catalog(root, db)
+    release = None
+    if domain_catalog.available(root):
+        release = domain_catalog.load(root, sys.modules[__name__])
+        if release.stale:
+            raise ValueError("Local and shared indexes differ. Validate the current release before issuing receipts.")
+        rows = release.approved(rows, examples=general)
+        if field:
+            if field not in release.fields:
+                raise ValueError("Unknown primary field. Use search --kind field")
+            allowed = {f["hash"] for p in release.whole if p["field"] == field for f in p["files"]}
+            allowed.update(f["hash"] for d in release.docs.values() if d["field"] == field for f in d["pdfs"])
+            allowed.update(a["hash"] for a in release.assets if a.get("field") == field)
+            rows = [r for r in rows if r["sha256"] in allowed]
+        family = {v: k for k, v in domain_catalog.FAMILY.items()}.get(family, family)
+    elif field:
+        raise ValueError("--field requires a local domain catalogue")
     hits = []
     matched = lookup(rows, query, kind, domain, family, len(rows), topic=topic, general=general, collection=collection)
     for r in matched[:limit]:
@@ -312,12 +342,16 @@ def search(root, query, kind=None, domain=None, family=None, limit=15, *, topic=
         file = (root / x["path"]).resolve(strict=True)
         if not file.is_relative_to(root / (r["kind"] + "s")):
             raise ValueError("File outside library")
+        guard(rules, file, r["sha256"], r.get("title", ""), r.get("source", ""))
+        if digest(file.read_bytes()) != r["sha256"]:
+            raise ValueError("Approved file changed. Check its source before use.")
         x["path"] = str(file)
         for k in ("page", "figure", "member", "paper_title", "caption", "page_hint"):
             if r["origins"][0].get(k):
                 x[k] = r["origins"][0][k]
         hits.append(x)
-    return dict(schema=SCHEMA, scope="shared", policy=stamp(rules), query=query, kind=kind,
+    extra = {"field": field, "index_sha256": release.digest} if release else {}
+    return dict(schema=SCHEMA, scope="shared", policy=stamp(rules), query=query, kind=kind, **extra,
                 collection=collection, domain=domain, topic=topic, general=general, family=family, limit=limit,
                 library="assets" if kind == "asset" else "references",
                 total=len(library_rows(rows, kind=="asset")), matched=len(matched), returned=len(hits), hits=hits)
@@ -333,7 +367,7 @@ def check_receipt(info):
         raise ValueError("Library search record changed")
     if data.get("scope") != "shared" or not isinstance(data.get("hits"), list):
         raise ValueError("Invalid library search record")
-    if not any(data.get(f) for f in ("query", "collection", "domain", "topic", "general", "family", "kind")):
+    if not any(data.get(f) for f in ("query", "field", "collection", "domain", "topic", "general", "family", "kind")):
         raise ValueError("Provide a scoped library search")
     return data
 
@@ -369,6 +403,14 @@ def enforce(plan, base):
         for hit in result["hits"]:
             if not db.execute("SELECT 1 FROM items WHERE sha=? AND id=?", (hit["sha256"], hit["id"])).fetchone():
                 raise ValueError("Library hit unavailable")
+        if domain_catalog.available(root):
+            release = domain_catalog.load(root, sys.modules[__name__])
+            rows = catalog(root, db)
+            if release.stale:
+                raise ValueError("The shared catalogue is out of date")
+            rules = release.restrictions(rows)
+            if any(hit["sha256"] in rules["blocked_sha256"] for hit in result["hits"]):
+                raise ValueError("Search again. The receipt includes a private or superseded item.")
     return mode, rules
 
 
@@ -410,7 +452,7 @@ def paper_previews(root, rows):
         row["preview"] = name
 
 
-def export(root, rows):
+def export(root, rows, *, staged=None):
     template = Path(__file__).resolve().parents[1] / "references" / "library.html"
     public = []
     for row in rows:
@@ -418,7 +460,14 @@ def export(root, rows):
         entry["origins"] = [{k: v for k, v in a.items() if k != "origin"} for a in row["origins"]]
         public.append(entry)
     notes = '<a href="library-notes.html">归档说明 ↗</a>' if (root / "library-notes.html").is_file() else ""
-    for assets, file in [(False, "index.html"), (True, "assets.html")]:
+    # Keep a separately opted-in domain browser intact when refreshing the approved catalogue.
+    has_domains = all((root / fn).is_file() for fn in ("library.html", "search_library.py", "reference-catalog.html", "runs/domain_v1/catalog.js"))
+    ref_page = "reference-catalog.html" if has_domains else "index.html"
+    scoped = domain_catalog.available(root)
+    if scoped:
+        ref_page = "approved-references.html"
+    asset_page = "approved-assets.html" if scoped else "assets.html"
+    for assets, file in [(False, ref_page), (True, asset_page)]:
         data = encode(library_rows(public, assets)).replace("<", r"\u003c")
         extra = ""
         if assets and (root / "asset-sources.html").is_file():
@@ -429,10 +478,18 @@ def export(root, rows):
         page = (load(template).replace("__NOTES__", notes).replace("__EXTRA__", extra)
                 .replace("__ZOTERO_LINK__", zotero).replace("__MODE__", "assets" if assets else "references")
                 .replace("__NAME__", "素材库" if assets else "参考库").replace("__CATALOG__", data))
-        (root / file).write_text(page, encoding="utf-8")
+        if scoped:
+            page = page.replace("assets.html", asset_page)
+        if has_domains or scoped:
+            page = page.replace('href="index.html">参考库', f'href="{ref_page}">参考库')
+            page = page.replace('<div class="switch">', '<div class="switch"><a href="library.html">领域总览</a>', 1)
+        if staged is not None:
+            staged[file] = page.encode("utf-8")
+        else:
+            (root / file).write_text(page, encoding="utf-8")
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", type=Path, help="Override catalogue location for this command only")
     cmds = ap.add_subparsers(dest="action", required=True)
@@ -440,11 +497,15 @@ def main():
     cmds.add_parser("status")
     cmds.add_parser("audit")
     cmds.add_parser("export")
+    cmds.add_parser("resume", help="Finish a committed domain update from its verified local snapshot")
     add = cmds.add_parser("add")
     add.add_argument("--manifest", type=Path, required=True)
     find = cmds.add_parser("search")
     find.add_argument("--query", default="")
-    find.add_argument("--kind", choices=KINDS, help="Default: papers and figures only. Use asset for the asset library.")
+    find.add_argument("--kind", choices=(*KINDS, "field"), help="Local default: whole figures")
+    find.add_argument("--scope", choices=("local", "shared"), help="Local leads or approved shared records")
+    find.add_argument("--approved-only", action="store_true", help="Use approved shared files and issue a receipt")
+    domain_catalog.add_options(find)
     find.add_argument("--collection", help="Exact source collection name from status")
     find.add_argument("--domain", help="Optional subject metadata filter")
     find.add_argument("--topic", help="Optional topic keyword filter")
@@ -452,22 +513,48 @@ def main():
     find.add_argument("--family")
     find.add_argument("--limit", type=int, default=15)
     find.add_argument("--save", type=Path)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     try:
         root = args.root.resolve() if args.root else home()
         if args.action == "init":
+            if domain_catalog.available(root):
+                raise ValueError("Do not initialize over an existing field catalogue")
             start(root)
         if args.action == "search":
-            data = receipt(search(root, args.query, args.kind, args.domain, args.family, args.limit,
-                                  topic=args.topic, general=args.general, collection=args.collection))
+            configured = domain_catalog.available(root)
+            shared = args.scope == "shared" or args.approved_only or any(
+                (args.domain, args.topic, args.general, args.collection))
+            if args.scope == "local" and shared:
+                raise ValueError("Local field search cannot use shared source filters")
+            if configured and not shared:
+                release = domain_catalog.load(root, sys.modules[__name__])
+                data = release.search(args)
+            else:
+                if args.kind == "field" or args.state or args.series or args.pdf or args.scope == "local":
+                    raise ValueError("Field lists, --state, --series and --pdf require the local domain catalogue")
+                data = receipt(search(root, args.query, args.kind, args.domain, args.family, args.limit,
+                                      topic=args.topic, general=args.general, collection=args.collection,
+                                      field=args.field))
+                if args.save:
+                    check_receipt(data)
             if args.save:
-                check_receipt(data)
                 write_once(args.save, data)
             print(encode(data))
             return
-        with closing(connect(root, args.action == "add")) as db:
+        synced = False
+        update = None
+        if args.action in ("add", "resume") and domain_catalog.available(root):
+            if __package__:
+                from . import domain_update
+            else:
+                import domain_update
+            update = domain_update.apply(root, sys.modules[__name__], getattr(args, "manifest", None))
+            synced = True
+        elif args.action == "resume":
+            raise ValueError("No domain catalogue to resume")
+        with closing(connect(root, args.action == "add" and not synced)) as db:
             rules = policy(root, db)
-            if args.action == "add":
+            if args.action == "add" and not synced:
                 entries = json.loads(load(args.manifest))
                 if not isinstance(entries, list) or not entries:
                     raise ValueError("Supply a nonempty array")
@@ -480,12 +567,22 @@ def main():
                 if db.execute("PRAGMA integrity_check").fetchone() != ("ok",):
                     raise ValueError("SQLite integrity error")
                 check(root, rows, rules)
-            if args.action in {"export", "add"}:
-                paper_previews(root, rows)
-                export(root, rows)
+            extra, approved = {}, rows
+            if domain_catalog.available(root):
+                release = domain_catalog.load(root, sys.modules[__name__])
+                approved = release.approved(rows)
+                extra.update(local=release.status(), approved=summary(approved))
+            if synced:
+                extra["publication"] = update
+            if args.action in {"export", "add"} and not synced:
+                if domain_catalog.available(root) and release.stale:
+                    raise ValueError("Resolve the stale catalogue before exporting shared files")
+                if not domain_catalog.available(root):
+                    paper_previews(root, approved)
+                export(root, approved)
             print(encode(dict(root=str(root), counts=summary(rows), action=args.action,
-                              references=collection_counts(library_rows(rows)),
-                              assets=collection_counts(library_rows(rows, True)))))
+                              references=collection_counts(library_rows(approved)),
+                              assets=collection_counts(library_rows(approved, True)), **extra)))
     except (OSError, ValueError, TypeError, KeyError, sqlite3.Error) as exc:
         ap.error(str(exc))
 

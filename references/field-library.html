@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'self' file: 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>科研绘图资料库</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fb;color:#172746;font:15px/1.55 system-ui,sans-serif}
+main{width:min(94%,1220px);margin:4vh auto}
+header,nav,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #cfd7e6;padding-bottom:18px}
+h1,h2,p{margin:0}h1{font-size:24px}h2{font-size:16px}a{color:#2249c5;text-decoration:none}a:hover{text-decoration:underline}
+nav a{font-weight:550;padding:8px 12px;color:#4e607a}nav [aria-current=true]{background:#e0e9ff;color:#193da0;border-radius:8px}
+.tools{justify-content:start;margin:24px 0}input,select{border:1px solid #cfd7e6;background:white;color:inherit;font:inherit;padding:9px;border-radius:8px;max-width:100%}input{flex:1 1 240px}
+section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px}
+article{background:white;overflow-wrap:anywhere;border-radius:12px;border:1px solid #dbe1eb;padding:16px;display:flex;flex-direction:column;gap:10px}
+article img{width:100%;height:200px;object-fit:contain}article p,output{color:#52627a;font-size:14px}
+footer{text-align:center;margin:25px}button{border:1px solid #91a7d9;padding:9px 28px;border-radius:8px;background:white;color:#183ca3;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<header><h1>科研绘图资料库</h1><nav aria-label="浏览"></nav></header>
+<div class="tools"><select id="field" aria-label="领域"></select><select id="family" aria-label="图型"></select><input type="search" placeholder="查找图注、标题、关键词" aria-label="搜索"><output aria-live="polite"></output></div>
+<section></section><footer><button hidden>显示更多</button></footer>
+</main>
+<script src="runs/domain_v5/catalog.js"></script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const field=$('#field'), family=$('#family'), search=$('input'), grid=$('section');
+const lib=window.LIB;
+const sets={
+ fig:['参考图',lib.pics.filter(x=>x.state==='核对整图'&&!x.isolated)],
+ doc:['文献',lib.docs.filter(x=>!x.isolated)],
+ asset:['素材库',lib.objects.filter(x=>!x.isolated)]
+};
+const papers=new Map(sets.doc[1].map(x=>[x.id,x]));
+let selected,results,shown;
+function add(root,tag,text){
+ const element=document.createElement(tag);
+ element.textContent=text||'';
+ root.append(element);
+ return element;
+}
+function local(path){
+ if(!path)return '';
+ const u=new URL(path,location.href);
+ return u.protocol==='file:'&&!u.host?u.href:'';
+}
+function more(){
+ for(const r of results.slice(shown,shown+36)){
+  const card=add(grid,'article');
+  const path=local(r.path||r.files?.[0]?.file||r.pdfs?.[0]?.path);
+  const preview=local(r.preview)||path;
+  if(/\.(png|jpe?g|webp|svg)$/i.test(preview)){
+   const img=add(card,'img');
+   img.alt=r.label||r.number||r.title||'';
+   img.loading='lazy';
+   img.src=preview;
+  }
+  add(card,'p',[r.field,r.category||r.family,r.number].filter(Boolean).join(' · '));
+  add(card,'h2',r.label||r.caption||r.title||r.name);
+  const paper=papers.get(r.docs?.[0]);
+  add(card,'p',r.role||paper?.title||r.authors);
+  if(path)add(card,'a','打开文件 ↗').href=path;
+  const pdf=local(paper?.pdfs?.[0]?.path);
+  if(pdf&&Number.isInteger(r.page))add(card,'a','查看原文第 '+r.page+' 页 ↗').href=pdf+'#page='+r.page;
+ }
+ shown+=36;
+ $('button').hidden=shown>=results.length;
+}
+function render(){
+ const terms=search.value.trim().normalize('NFKC').toLowerCase().split(/\s+/);
+ results=sets[selected][1].filter(r=>{
+  if(field.value&&r.field!==field.value)return false;
+  if(family.value&&(r.family||r.category)!==family.value)return false;
+  const t=[r.id,r.label,r.name,r.caption,r.role,r.tags,r.title,r.authors,r.field,r.number,r.category,r.family,papers.get(r.docs?.[0])?.title].join(' ').normalize('NFKC').toLowerCase();
+  return terms.every(word=>t.includes(word));
+ });
+ grid.replaceChildren();
+ shown=0;
+ $('output').textContent='共 '+results.length+' 项';
+ if(!results.length)add(grid,'p',sets[selected][1].length?'没有匹配结果':'暂无记录');
+ more();
+}
+function choices(el,title,items,value){
+ el.replaceChildren(new Option(title,''));
+ for(const name of new Set(items.filter(Boolean)))el.add(new Option(name,name));
+ if(items.includes(value))el.value=value;
+}
+function route(){
+ const args=new URLSearchParams(location.hash.slice(1));
+ selected=Object.hasOwn(sets,args.get('view'))?args.get('view'):'fig';
+ $('nav').replaceChildren();
+ for(const [key,[name,rows]] of Object.entries(sets)){
+  const a=add($('nav'),'a',name+' '+rows.length);
+  a.href='#view='+key;
+  a.setAttribute('aria-current',String(key===selected));
+ }
+ const rows=sets[selected][1];
+ choices(field,'全部领域',rows.map(r=>r.field),args.get('field'));
+ choices(family,'全部图型',rows.map(r=>r.family||r.category),args.get('family'));
+ family.hidden=selected==='doc';
+ search.value=args.get('q')||'';
+ render();
+}
+$('button').onclick=more;
+field.onchange=family.onchange=search.oninput=render;
+window.onhashchange=route;
+route();
+</script>
+</body>
+</html>

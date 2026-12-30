@@ -6,16 +6,24 @@ Each project selects from one shared local catalogue. Benchmarks retrieve only f
 
 ## 跨会话资料库
 
-本机页面分别为 `index.html`（参考库）、`assets.html`（素材库）。可选的 `zotero.html` 提供只读书目索引。见[本地配置](references/shared-library.md)。从技能根目录运行。首次部署可用 `python scripts/figure_library.py init` 初始化。已有库先检查路径，避免重复建库。Python 3.10+，PDF 核验与预览需要 PyMuPDF。
+普通任务在技能目录先运行 `status`。已有本机领域库时，`library.html` 和技能查询同一份领域记录。每份文件有一个主领域，关键词可跨领域查找。可选的 `zotero.html` 保留只读书目。配置、论文、图元、检索记录和评测数据均保存在本机。
 
 ```powershell
 python scripts/figure_library.py status
-python scripts/figure_library.py search --collection "大模型后训练" --kind figure --family method
-python scripts/figure_library.py search --collection "数据可视化" --kind figure
-python scripts/figure_library.py search --kind asset
+python scripts/figure_library.py search --kind field --limit 100
+python scripts/figure_library.py search --field "城市韧性"
+python scripts/figure_library.py search --kind asset --field "大模型后训练"
 ```
 
-同一文件可归属多个领域。库根的 `index.html` 可离线浏览。配置、论文、图元、索引和评测数据均留在本机。普通任务使用检索记录，评测任务使用独立许可清单。两种模式均在准备和调用前检查。
+首次部署可用 `python scripts/start_field_library.py --root "$root"` 在新的绝对路径建库，按[配置说明](references/shared-library.md)设置默认位置。Python 3.10+，PDF 处理使用 PyMuPDF。已有库先核对路径及版本。
+
+v5 使用[增量清单](references/intake.example.json)登记核准文件。一次 `add` 同步更新领域索引和浏览页。在新进程中重查、核对哈希，刷新网页。旧版领域库可检索，新增共享文件仍需单独并入领域索引。评测只读取当次冻结的许可清单。
+
+```powershell
+python scripts/figure_library.py add --manifest "$batch/approved.json"
+python scripts/figure_library.py search --kind asset --field "$field" --query "$term"
+python scripts/figure_library.py search --approved-only --kind asset --field "$field" --query "$term"
+```
 
 ## Default overview
 
