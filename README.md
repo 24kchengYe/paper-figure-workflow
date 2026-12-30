@@ -4,20 +4,26 @@
 
 Each project selects from one shared local catalogue. Benchmarks retrieve only from their own frozen allowlists. Confirm the direction before collection, then review actual materials before API generation. Preserve the audited generated main image and use SVG/HTML as an optional precision backup.
 
+## 领域归属
+
+先查大领域、研究领域及定义。已有领域优先复用，缺材料就补库。研究方向更细时用标签。借用其他领域的图和素材，保留原归属。
+
+[第一次确认](references/field-review.md)同时说明领域归属和补充方向。新分类要先核对拟放位置、定义和相邻领域，明确获准后随首批材料登记。合并、拆分、改名和迁移另行确认。评测只使用当次冻结清单。
+
 ## 跨会话资料库
 
 普通任务在技能目录先运行 `status`。已有本机领域库时，`library.html` 和技能查询同一份领域记录。每份文件有一个主领域，关键词可跨领域查找。可选的 `zotero.html` 保留只读书目。配置、论文、图元、检索记录和评测数据均保存在本机。
 
 ```powershell
 python scripts/figure_library.py status
-python scripts/figure_library.py search --kind field --limit 100
-python scripts/figure_library.py search --field "城市韧性"
-python scripts/figure_library.py search --kind asset --field "大模型后训练"
+python scripts/figure_library.py search --kind field --limit 10000
+python scripts/figure_library.py search --metadata-only --field "城市韧性"
+python scripts/figure_library.py search --metadata-only --kind asset --field "大模型后训练"
 ```
 
 首次部署可用 `python scripts/start_field_library.py --root "$root"` 在新的绝对路径建库，按[配置说明](references/shared-library.md)设置默认位置。Python 3.10+，PDF 处理使用 PyMuPDF。已有库先核对路径及版本。
 
-v5 使用[增量清单](references/intake.example.json)登记核准文件。一次 `add` 同步更新领域索引和浏览页。在新进程中重查、核对哈希，刷新网页。旧版领域库可检索，新增共享文件仍需单独并入领域索引。评测只读取当次冻结的许可清单。
+已有领域使用 v5 [增量清单](references/intake.example.json)登记核准文件。一次 `add` 同步更新领域索引和浏览页。在新进程中重查、核对哈希，刷新网页。旧版领域库可检索，新增共享文件仍需单独并入领域索引。评测只读取当次冻结的许可清单。
 
 ```powershell
 python scripts/figure_library.py add --manifest "$batch/approved.json"

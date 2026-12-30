@@ -16,21 +16,24 @@ python scripts/figure_library.py status
 
 ## 2. 查缺口再确认方向
 
+先按[领域判断和首次确认](field-review.md)核对主问题、现有定义及相邻领域。首次确认包含归属和补充方向，跨领域借鉴不改变文件归属。
+
 ### 本机领域索引
 
 在技能目录执行 `python scripts/figure_library.py status`。返回的 `root` 是资料库位置。若有 `local`，先查本机。首页 `library.html`、库根的 `search_library.py`、下列命令共用同一份领域、图号、图型及文件记录。
 
 ```powershell
-python scripts/figure_library.py search --kind field --limit 100
-python scripts/figure_library.py search --field "城市韧性"
-python scripts/figure_library.py search --field "大模型后训练"
-python scripts/figure_library.py search --field "城市韧性" --family "空间分布图"
-python scripts/figure_library.py search --kind paper --field "城市韧性" --pdf
-python scripts/figure_library.py search --kind asset --field "大模型后训练"
-python scripts/figure_library.py search --kind figure --series "大模型后训练" --family "方法图"
-python scripts/figure_library.py search --kind figure --query "历史建筑"
+python scripts/figure_library.py search --kind field --limit 10000
+python scripts/figure_library.py search --metadata-only --field "城市韧性"
+python scripts/figure_library.py search --metadata-only --field "大模型后训练"
+python scripts/figure_library.py search --metadata-only --field "城市韧性" --family "空间分布图"
+python scripts/figure_library.py search --metadata-only --kind paper --field "城市韧性" --pdf
+python scripts/figure_library.py search --metadata-only --kind asset --field "大模型后训练"
+python scripts/figure_library.py search --metadata-only --kind figure --series "大模型后训练" --family "方法图"
+python scripts/figure_library.py search --metadata-only --kind figure --query "历史建筑"
 ```
 
+- 初筛加 `--metadata-only`，只读本机索引，`--pdf` 此时仅检查附件登记。选定材料后去掉该选项核对文件和哈希。共享检索另用 `--approved-only`。
 - `--field` 选论文或素材的主领域，`--series` 追溯最初收集的专题。来源相同的论文可能分属不同领域。
 - 默认查完整参考图，每张只留主版本。`--family` 按图型筛选。查论文用 `--kind paper`，查素材用 `--kind asset`。素材按自身用途归类。一个领域可以有论文和图，暂时没有素材。
 - `--query` 的多个关键词需全部命中。查某个领域的全部记录优先用 `--field`。结果中 `matched` 是符合条件的总数，`returned` 是本次返回数。默认返回前 15 条，用 `--limit` 调整。
@@ -96,7 +99,7 @@ Zotero 私有索引提供找文献的线索。命中后核对题名、版本、�
 
 按[清单示例](intake.example.json)只保留本批需要的条目。路径相对清单或使用绝对路径。文件放在库根的 `intake/<批次>/`，每次用新文件名，登记前核实来源、版本、用途及授权。用 `(Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLowerInvariant()` 填入真实值。
 
-- 每项填写 `scope=shared`、文件、哈希、标题、来源、来源集 `collection` 和主领域 `field`。使用现有领域名。首次加入全新领域时，首条还要写所属学科 `field_group` 及一句定义 `field_description`。同一文件只保留一次。
+- 每项填写 `scope=shared`、文件、哈希、标题、来源、来源集 `collection` 和主领域 `field`。使用现有领域名。新增分类从已批准的 `field_plan` 读取所属大领域和定义。登记时必须传入[首次确认记录](field-review.md)。已有领域不得通过入库清单修改归属或定义。同一文件只保留一次。
 - 论文用 `kind=paper` 和 `level=pdf`，固定 `paper` 编号。核对首页全名和版本。同篇记录已有全文时沿用原编号。
 - 完整参考图用 `kind=figure`。先查同篇同号图，关联共享 PDF，再核实 `page` 是 PDF 的实际页序，补齐 `figure`、`caption`、中文图型 `category`，确认完整后写 `reviewed=true`。提取方式选 original_source、arxiv_source、pdf_embedded、tight_crop 或 curated。单图 PDF 限一页。原论文可随图同批登记。
 - 素材用 `kind=asset`，层级选 transparent_icon、component 或 code。写明来源类型 `group`、适用图型 `family`、用途 `role`、标签。素材领域由自身用途确定。
@@ -104,7 +107,7 @@ Zotero 私有索引提供找文献的线索。命中后核对题名、版本、�
 
 ### 别的会话能否搜到
 
-保留第一次检索记录。只对经过审核、允许复用的缺口执行一次登记。下例中的目录和关键词换成当前任务。
+保留第一次检索记录。只对经过审核、允许复用的缺口执行一次登记。下例用于已有领域。目录和关键词换成当前任务。
 
 ```powershell
 python scripts/figure_library.py status

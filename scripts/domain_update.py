@@ -61,7 +61,24 @@ def browser_data(lib, browser):
     return json.loads(match.group(1))
 
 
-def validate(cat, rows, entries, base):
+def field_decision(cat, approval_path):
+    if approval_path is None:
+        return None
+    record = json.loads(cat.lib.load(approval_path))
+    require(isinstance(record, dict) and record.get("decision") == "approved",
+            "Wait for explicit approval of the proposed field or group")
+    text(record, "confirmation")
+    plan = json.loads(cat.lib.load(approval_path.parent / text(record, "plan")))
+    result = domain.review_field(cat, plan, allow_registered=True)
+    require(result["requires_field_approval"] and result["field_plan_id"] == record.get("field_plan_id"),
+            "Field approval does not match this catalogue and proposal")
+    return dict(result, confirmation_hash=cat.lib.stamp(record))
+
+
+def validate(cat, rows, entries, base, decision=None):
+    requested = {e.get("field") for e in entries if isinstance(e, dict) and isinstance(e.get("field"), str)}
+    if decision:
+        require(requested == {decision["field"]}, "Keep the approved field in its own batch")
     allowed = cat.approved(rows)
     rules = cat.restrictions(rows)
     shared_hashes = {r["sha256"] for r in allowed}
@@ -77,12 +94,19 @@ def validate(cat, rows, entries, base):
         src = (base / text(entry, "path")).resolve(strict=True)
         require("zotero" not in {s.casefold() for s in src.parts}, "Use the independent public source")
         field = text(entry, "field")
-        if field not in cat.fields or (field not in cat.data.get("defs", {}) and
-                entry.get("kind") != "asset" and field not in {f["field"] for f in cat.data["summary"]["fields"]}):
-            group, desc = text(entry, "field_group"), text(entry, "field_description")
-            cat.fields[field] = dict(field=field)
+        # A material-only label does not create a research field.
+        current = cat.fields.get(field)
+        if not current or (current.get("asset_only") and entry.get("kind") != "asset") or (
+                current.get("asset_only") and decision):
+            require(decision and field == decision["field"],
+                    "New field requires review-field and --field-approval before add")
+            group, desc = decision["field_group"], decision["field_description"]
+            current = cat.fields[field] = dict(field=field, field_group=group, field_description=desc)
             cat.data.setdefault("groups", {}).setdefault(group, []).append(field)
             cat.data.setdefault("defs", {})[field] = desc
+        for k in ("field_group", "field_description"):
+            if k in entry:
+                require(text(entry, k) == current.get(k), "Field metadata conflicts with the reviewed placement")
         require(isinstance(entry.get("tags", []), list)
                 and all(isinstance(t, str) for t in entry.get("tags", [])), "Use an array of text tags")
         kind = text(entry, "kind")
@@ -242,7 +266,7 @@ def recount(data, fields):
              unlinked=sum(1 for d in docs if d["pdfs"] and not d.get("isolated") and d["id"] not in linked))
 
 
-def archive(root, folder, files, lib, rows, entries):
+def archive(root, folder, files, lib, rows, entries, decision):
     revision = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid4().hex
     run = folder / "updates" / revision
     run.mkdir(parents=True, exist_ok=False)
@@ -257,7 +281,9 @@ def archive(root, folder, files, lib, rows, entries):
             (run / f"{i}.before.gz").write_bytes(gzip.compress(old, compresslevel=2))
         (run / f"{i}.after.gz").write_bytes(gzip.compress(content, compresslevel=2))
         records.append(dict(name=name, id=i, before=None if old is None else stamp(old), after=stamp(content)))
-    plan = encode(dict(files=records, catalog=lib.stamp(rows), manifest=lib.stamp(entries)))
+    review = None if not decision else {k: decision[k] for k in (
+        "field_plan_id", "action", "field_group", "field", "confirmation_hash")}
+    plan = encode(dict(files=records, catalog=lib.stamp(rows), manifest=lib.stamp(entries), field_review=review))
     (run / "plan.json").write_bytes(plan)
     return revision, stamp(plan)
 
@@ -301,7 +327,7 @@ def resume(root, lib):
         return revision
 
 
-def prepare(root, lib, db, entries, base):
+def prepare(root, lib, db, entries, base, field_approval=None):
     cat = domain.load(root, lib)
     require(not cat.stale, "Shared catalogue or Zotero snapshot changed. Reconcile the previous release first")
     binding_path, index, browser, previous = domain.files(root, lib)
@@ -314,7 +340,8 @@ def prepare(root, lib, db, entries, base):
                 f"Browser and domain index disagree on {key}")
     rows = lib.catalog(root, db)
     require(lib.stamp(rows) == previous["catalog"], "Unverified database change")
-    rules = validate(cat, rows, entries, base)
+    decision = field_decision(cat, field_approval)
+    rules = validate(cat, rows, entries, base, decision)
     files = {}
     for entry in entries:
         lib.register(root, db, rules, entry, base, staged=files)
@@ -329,6 +356,7 @@ def prepare(root, lib, db, entries, base):
                 files[name] = page.get_pixmap(matrix=fitz.Matrix(factor, factor)).tobytes("jpeg")
                 r["preview"] = name
     merge(cat, entries, rows, public)
+    cat.data['summary']['merged'] = datetime.now().astimezone().date().isoformat()
     if lib.stamp(rows) == previous["catalog"] and not files:
         return None
     next_cat = domain.Catalogue(root, lib, cat.data, cat.rules, False, "")
@@ -350,14 +378,14 @@ def prepare(root, lib, db, entries, base):
             and json.loads(lib.load(binding_path)) == previous
             and (not previous.get("browser_sha256") or stamp(browser.read_bytes()) == previous["browser_sha256"]),
             "Domain index changed while preparing release")
-    revision, seal = archive(root, binding_path.parent, files, lib, rows, entries)
+    revision, seal = archive(root, binding_path.parent, files, lib, rows, entries, decision)
     db.execute("CREATE TABLE IF NOT EXISTS domain_publications("
                "revision TEXT PRIMARY KEY, checksum TEXT NOT NULL, completed INTEGER NOT NULL)")
     db.execute("INSERT INTO domain_publications VALUES(?,?,0)", (revision, seal))
     return revision
 
 
-def apply(root, lib, manifest):
+def apply(root, lib, manifest, field_approval=None):
     # A committed update is finished before accepting more files. BEGIN IMMEDIATE
     # excludes other writers from validation through creation of the release plan.
     resumed = resume(root, lib)
@@ -368,7 +396,7 @@ def apply(root, lib, manifest):
     with closing(lib.connect(root, True)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         require(not domain.pending(db), "Concurrent update is publishing. Retry this manifest")
-        revision = prepare(root, lib, db, entries, manifest.parent)
+        revision = prepare(root, lib, db, entries, manifest.parent, field_approval)
     if revision is not None:
         try:
             resume(root, lib)

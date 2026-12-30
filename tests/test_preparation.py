@@ -52,10 +52,11 @@ class Preparation(unittest.TestCase):
         stack = ExitStack()
         self.addCleanup(stack.close)
         mock = stack.enter_context
+        self.original_enforce = prep.library.enforce
         self.scope = mock(patch.object(prep.library, "enforce", return_value=("shared", dict(
             blocked_sha256=[], blocked_titles=[], blocked_sources=[], excluded_roots=[]))))
         mock(patch.object(Path, "open", lambda path, *a, **kw: self.open_file(path, *a, **kw)))
-        mock(patch.object(Path, "resolve", lambda path: path.absolute()))
+        mock(patch.object(Path, "resolve", lambda path, **kw: path.absolute()))
         mock(patch.object(Path, "exists", lambda path: path.name in self.files))
         mock(patch.object(Path, "is_file", lambda path: path.name in self.files))
         mock(patch.object(Path, "stat", lambda path: SimpleNamespace(st_size=len(self.files[path.name]))))
@@ -112,6 +113,67 @@ class Preparation(unittest.TestCase):
     def test_unlisted_benchmark_input_stops_before_api(self):
         self.scope.return_value = ("benchmark", {prep.digest(self.files["reference.png"])})
         self.assertIn("frozen allowlist", self.rejected("--approved-review", "test"))
+
+    def test_field_direction_required_but_old_packet_still_works(self):
+        self.scope.return_value[1]["field_catalogue"] = True
+        self.freeze()
+        with self.assertRaisesRegex(ValueError, "field_plan"):
+            prep.direction(Path("direction.json"))
+        self.assertEqual(self.prepare()[1]["direction_id"], self.packet["direction_approval"])
+        self.send.assert_not_called()
+
+    def test_field_placement_shown_and_bound_to_approval(self):
+        self.scope.return_value[1]["field_catalogue"] = True
+        self.plan["field_plan"] = dict(
+            action="existing", field="城市感知", field_group="城市", reason="跟踪城市热环境",
+            searched_fields=["城市感知", "图表设计"], tags=["街区温度"], borrow_fields=["图表设计"],
+        )
+        row = dict(field="城市感知", docs=5, checked=10, assets=2)
+        self.scope.return_value[1]["field_proposal"] = dict(
+            field_plan_id="checked-id", field_description="研究城市状态感知", compared=[row])
+        _, output = self.cli(prep, "--direction", "direction.json", "--preview", "first.md")
+        review = json.loads(output)
+        self.assertEqual(self.files["first.md"].decode(), review["field_review"])
+        self.assertEqual(review["field_plan_id"], "checked-id")
+        self.assertIn("研究城市状态感知", review["field_review"])
+        self.assertIn("5 篇文献 · 10 张参考图 · 2 件素材", review["field_review"])
+        row["assets"] = 3
+        _, output = self.cli(prep, "--direction", "direction.json")
+        self.assertEqual(review["direction_id"], json.loads(output)["direction_id"])
+        self.packet["direction_approval"] = review["direction_id"]
+        _, _, _, _, second = self.prepare()
+        for detail in ("城市 → 城市感知", "街区温度", "图表设计", "跟踪城市热环境"):
+            self.assertIn(detail, review["field_review"])
+            self.assertIn(detail, second)
+        self.plan["field_plan"]["borrow_fields"] = []
+        with self.assertRaisesRegex(ValueError, "current direction"):
+            self.prepare()
+        self.send.assert_not_called()
+
+    def test_new_class_explicit_first_confirmation(self):
+        for action in ("new_field", "new_group"):
+            with self.subTest(action=action):
+                self.plan["field_plan"] = dict(
+                    action=action, field="城市气候", field_group="城市", reason="关注热岛演变",
+                    field_description="研究城市气候变化", searched_fields=["城市感知"],
+                    tags=["热岛"], borrow_fields=[])
+                _, output = self.cli(prep, "--direction", "direction.json")
+                review = json.loads(output)
+                self.assertIn("是否同意新增", review["field_review"])
+                self.assertIn("研究城市气候变化", review["field_review"])
+                self.assertIn("城市 → 城市气候", review["field_review"])
+        self.send.assert_not_called()
+
+    def test_benchmark_skips_field_catalogue(self):
+        self.scope.side_effect = self.original_enforce
+        allowed = json.dumps(dict(role="reference", sha256="1" * 64)).encode()
+        self.files["frozen.jsonl"] = allowed
+        self.plan.update(scope="benchmark", allowlist="frozen.jsonl", allowlist_sha256=prep.digest(allowed))
+        self.plan.pop("library_gaps")
+        with patch.object(prep.library, "home", side_effect=AssertionError):
+            _, output = self.cli(prep, "--direction", "direction.json")
+        self.assertIn("仅限冻结清单", json.loads(output)["field_review"])
+        self.send.assert_not_called()
 
     def test_stale_direction(self):
         self.plan["goal"] = "New goal"

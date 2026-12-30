@@ -409,6 +409,9 @@ def enforce(plan, base):
             if release.stale:
                 raise ValueError("The shared catalogue is out of date")
             rules = release.restrictions(rows)
+            rules["field_catalogue"] = True
+            if "field_plan" in plan:
+                rules["field_proposal"] = domain_catalog.review_field(release, plan, allow_registered=True)
             if any(hit["sha256"] in rules["blocked_sha256"] for hit in result["hits"]):
                 raise ValueError("Search again. The receipt includes a private or superseded item.")
     return mode, rules
@@ -500,6 +503,9 @@ def main(argv=None):
     cmds.add_parser("resume", help="Finish a committed domain update from its verified local snapshot")
     add = cmds.add_parser("add")
     add.add_argument("--manifest", type=Path, required=True)
+    add.add_argument("--field-approval", type=Path, help="First-review record for a new field or group")
+    review = cmds.add_parser("review-field", help="Validate a proposed placement without modifying the catalogue")
+    review.add_argument("--plan", type=Path, required=True)
     find = cmds.add_parser("search")
     find.add_argument("--query", default="")
     find.add_argument("--kind", choices=(*KINDS, "field"), help="Local default: whole figures")
@@ -520,10 +526,19 @@ def main(argv=None):
             if domain_catalog.available(root):
                 raise ValueError("Do not initialize over an existing field catalogue")
             start(root)
+        if args.action == "review-field":
+            plan = json.loads(load(args.plan))
+            if not isinstance(plan, dict) or plan.get("scope") != "shared":
+                raise ValueError("Only ordinary shared tasks can review fields")
+            release = domain_catalog.load(root, sys.modules[__name__])
+            print(encode(domain_catalog.review_field(release, plan)))
+            return
         if args.action == "search":
             configured = domain_catalog.available(root)
             shared = args.scope == "shared" or args.approved_only or any(
                 (args.domain, args.topic, args.general, args.collection))
+            if args.metadata_only and (shared or not configured):
+                raise ValueError("--metadata-only requires a local catalogue and cannot issue a shared receipt")
             if args.scope == "local" and shared:
                 raise ValueError("Local field search cannot use shared source filters")
             if configured and not shared:
@@ -548,8 +563,11 @@ def main(argv=None):
                 from . import domain_update
             else:
                 import domain_update
-            update = domain_update.apply(root, sys.modules[__name__], getattr(args, "manifest", None))
+            update = domain_update.apply(root, sys.modules[__name__], getattr(args, "manifest", None),
+                                         getattr(args, "field_approval", None))
             synced = True
+        elif args.action == "add" and args.field_approval:
+            raise ValueError("Field approval requires a configured field catalogue")
         elif args.action == "resume":
             raise ValueError("No domain catalogue to resume")
         with closing(connect(root, args.action == "add" and not synced)) as db:

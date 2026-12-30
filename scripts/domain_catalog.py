@@ -116,6 +116,79 @@ def doc_text(d):
                                     "sub", "field", "legacy", "keys", "folders")]
 
 
+
+def _name_key(value):
+    return re.sub(r"[\s_\-]+", "", normalize(value))
+
+
+def _require_name(label, value):
+    if (not isinstance(value, str) or not value.strip() or value != value.strip()
+            or re.search(r"[/\\>›→|,，、;；\n\r\t]", value) or not _name_key(value)
+            or value.casefold() in {"__proto__", "prototype", "constructor"}):
+        raise ValueError(f"Use a single {label} name")
+
+
+def review_field(cat, plan, *, allow_registered=False):
+    """Check the agent's semantic choice against the current catalogue, without writing."""
+    if cat.stale:
+        raise ValueError("Reconcile the stale field catalogue before deciding")
+    if not isinstance(plan, dict) or plan.get("scope") != "shared" or not isinstance(plan.get("field_plan"), dict):
+        raise ValueError("Supply a shared direction with field_plan")
+    fp = plan["field_plan"]
+    action, field, group = (fp.get(k) for k in ("action", "field", "field_group"))
+    if action not in ("existing", "new_field", "new_group"):
+        raise ValueError("Use existing, new_field or new_group. Renames, moves and merges require separate review.")
+    _require_name("field", field)
+    _require_name("field_group", group)
+    if not isinstance(fp.get("reason"), str) or not fp["reason"].strip():
+        raise ValueError("Explain the research question and why a tag is or is not enough")
+    for name in ("searched_fields", "tags", "borrow_fields"):
+        values = fp.get(name)
+        if not isinstance(values, list) or any(not isinstance(v, str) or not v.strip() for v in values):
+            raise ValueError(f"Supply {name} as a list of strings")
+        if name != "tags" and not set(values).issubset(cat.fields):
+            raise ValueError(f"Use catalogue field names in {name}")
+    if field in fp["borrow_fields"]:
+        raise ValueError("Only list other fields in borrow_fields")
+    groups, defs = cat.data.get("groups", {}), cat.data.get("defs", {})
+    row = cat.fields.get(field, {})
+    current = row.get("field_group")
+    description = fp.get("field_description", "")
+    if not isinstance(description, str):
+        raise ValueError("Use a text field_description")
+    if action == "existing":
+        if not current or current != group or field not in fp["searched_fields"]:
+            raise ValueError("Check the existing parent and search the primary field before reusing it")
+        if description and description != defs.get(field):
+            raise ValueError("Existing field definition differs. Review changes separately.")
+    else:
+        if not description.strip() or description != description.strip():
+            raise ValueError("Specify the new field_description and scope")
+        if current:
+            if not (allow_registered and current == group and defs.get(field) == description):
+                raise ValueError("Field already exists. Reuse it without renaming or moving it.")
+        else:
+            if cat.fields and not fp["searched_fields"]:
+                raise ValueError("Compare the closest existing fields before creating one")
+            if (action == "new_group") == (group in groups):
+                raise ValueError("Choose new_field under an existing parent, or new_group for a new parent")
+            for candidate in ([field, group] if action == "new_group" else [field]):
+                taken = set(groups) | set(cat.fields)
+                if candidate == field and row.get("asset_only"):
+                    taken.discard(field)
+                if any(_name_key(k) == _name_key(candidate) for k in taken) or _name_key(group) == _name_key(field):
+                    raise ValueError("The name duplicates a field or group. Reuse the existing name.")
+                if candidate in set(FAMILY.values()) | {"示意图", "关系图", "实景图", "框架图", "混合图例", "统计图例"}:
+                    raise ValueError("Use a research subject, not a figure type")
+    # Bind the original plan to this catalogue, not to changing counts or the image model.
+    fingerprint = cat.lib.stamp(dict(root=str(cat.root.resolve()), field_plan=fp))
+    return dict(field_plan_id=fingerprint, action=action, field_group=group, field=field,
+                field_description=description or defs.get(field, ""), reason=fp["reason"],
+                requires_field_approval=action != "existing", tags=fp["tags"],
+                borrow_fields=fp["borrow_fields"],
+                compared=[cat.fields[f] for f in fp["searched_fields"]])
+
+
 class Catalogue:
     def __init__(self, root, lib, data, rules, stale, digest):
         self.root, self.lib, self.data, self.rules = root, lib, data, rules
@@ -127,11 +200,19 @@ class Catalogue:
         self.whole = [p for p in self.pics if matches_state(p, "whole")]
         self.assets = [a for a in data["objects"] if not a.get("isolated")]
         self.fields = {x["field"]: dict(x) for x in data["summary"]["fields"]}
+        parents = {}
+        for parent, names in data.get("groups", {}).items():
+            for name in names:
+                if name in parents and parents[name] != parent:
+                    raise ValueError("A field has more than one parent. Resolve the hierarchy first.")
+                parents[name] = parent
         totals = Counter(p["field"] for p in self.whole)
         assets = Counter(a.get("field") for a in self.assets)
         for field in list(self.fields) + [k for k in assets if k and k not in self.fields]:
             record = self.fields.setdefault(field, dict(field=field, docs=0, pdf=0, candidates=0))
-            record.update(checked=totals[field], assets=assets[field])
+            record.update(checked=totals[field], assets=assets[field], field_group=parents.get(field),
+                          field_description=data.get("defs", {}).get(field, ""),
+                          asset_only=field not in parents and not record.get("docs") and not totals[field])
         self.verified = {}
 
     def status(self):
@@ -199,7 +280,8 @@ class Catalogue:
                        for t in tokens)
 
         if kind == "field":
-            return [r for k, r in self.fields.items() if (not field or k == field) and match([k])]
+            return [r for k, r in self.fields.items() if (not field or k == field)
+                    and match([k, r.get("field_group") or "", r.get("field_description", "")])]
         if kind == "asset":
             return [a for a in self.assets if (not field or field == a.get("field"))
                     and (not family or a.get("family") == family)
@@ -229,17 +311,31 @@ class Catalogue:
             found.append(p)
         return found
 
+    @staticmethod
+    def metadata(row, kind):
+        """Local leads only. Never resolve files or return paths for a preliminary lookup."""
+        if kind == "field":
+            return dict(row)
+        keys = {
+            "paper": ("id", "field", "title", "year", "doi", "isolated"),
+            "figure": ("id", "field", "number", "name", "category", "caption", "docs"),
+            "asset": ("id", "field", "name", "label", "group", "family", "role"),
+        }[kind]
+        return {key: row[key] for key in keys if key in row}
+
     def search(self, args):
         kind = args.kind or "figure"
         if not 1 <= args.limit <= 10000:
             raise ValueError("Local limit must be between 1 and 10000")
         found = self.find(kind, args.field, args.query, args.family, args.series, args.state, args.pdf)
-        hits = [self.decorate(row, kind) for row in found[:args.limit]]
+        metadata_only = getattr(args, "metadata_only", False)
+        describe = self.metadata if metadata_only else self.decorate
+        hits = [describe(row, kind) for row in found[:args.limit]]
         return dict(scope="local", index=self.version, index_sha256=self.digest, local_only=True,
                     upload_allowed=False, benchmark_allowed=False, snapshot=self.data["summary"]["snapshot"],
                     snapshot_stale=self.stale, kind=kind, field=args.field, query=args.query, family=args.family,
                     series=args.series, state=(args.state or "whole") if kind == "figure" else None,
-                    pdf=args.pdf, matched=len(found), returned=len(hits), hits=hits)
+                    metadata_only=metadata_only, pdf=args.pdf, matched=len(found), returned=len(hits), hits=hits)
 
     def approved(self, rows, *, examples=False):
         """Narrow the old allowlist without copying local documents or captions into it."""
@@ -310,4 +406,6 @@ def add_options(parser):
     parser.add_argument("--field", help="Exact primary field as shown in library.html")
     parser.add_argument("--series", help="Original source series")
     parser.add_argument("--state", choices=STATES, help="Default whole. Candidate and example require explicit selection.")
-    parser.add_argument("--pdf", action="store_true", help="Require an available local PDF")
+    parser.add_argument("--metadata-only", action="store_true",
+                        help="Local index lookup without opening papers, figures or assets")
+    parser.add_argument("--pdf", action="store_true", help="Filter by local PDF records")

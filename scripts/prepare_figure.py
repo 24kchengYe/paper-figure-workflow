@@ -37,7 +37,7 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-def direction(path):
+def direction(path, *, approved_packet=False):
     plan = read_json(path)
     require(plan, "figure_id", "family", "goal", "evidence", "reference_plan",
             "asset_plan", "enough_when", "model", "size", "quality")
@@ -50,7 +50,52 @@ def direction(path):
         scope = library.enforce(plan, path.parent)
     except (KeyError, TypeError, library.sqlite3.Error) as exc:
         raise ValueError(f"Check library configuration and search record: {exc}") from exc
+    mode, rules = scope
+    if mode == "shared" and rules.get("field_catalogue") and not approved_packet and not plan.get("field_plan"):
+        raise ValueError("Review the primary field and record field_plan before requesting confirmation")
     return plan, token(plan), scope
+
+
+def field_lines(plan, proposal=None):
+    """Summarize a validated proposal without reading private material into the prompt."""
+    info = plan.get("field_plan")
+    if plan["scope"] != "shared" or not info:
+        return []
+    action = {"existing": "沿用现有领域", "new_field": "新增研究领域", "new_group": "新增大领域及研究领域"}
+    lines = [f"{action[info['action']]}　{info['field_group']} → {info['field']}", ""]
+    definition = (proposal or info).get("field_description")
+    if definition:
+        lines += ["范围　" + definition, ""]
+    lines += ["归类依据　" + info["reason"], ""]
+    if proposal and proposal["compared"]:
+        lines += ["已查领域（本机总数）", ""]
+        for row in proposal["compared"]:
+            lines.append(f"- {row['field']}　{row['docs']} 篇文献 · {row['checked']} 张参考图 · {row['assets']} 件素材")
+        lines.append("")
+    elif info.get("searched_fields"):
+        lines += ["已查领域　" + "、".join(info["searched_fields"]), ""]
+    for k, label in (("tags", "研究标签"), ("borrow_fields", "跨领域借鉴")):
+        if info.get(k):
+            lines += [label + "　" + "、".join(info[k]), ""]
+    if info.get("borrow_fields"):
+        lines += ["借用的参考图和素材保留原归属。", ""]
+    return lines
+
+
+def direction_review(plan, proposal=None):
+    lines = [f"# {plan['figure_id']} · {plan['family']}", "", plan["goal"], "", *field_lines(plan, proposal),
+             "任务依据　" + plan["evidence"], "",
+             "已有资料及缺口　" + str(plan.get("library_gaps", "仅限冻结清单")), "",
+             "参考图　" + plan["reference_plan"], "", "素材　" + plan["asset_plan"], "",
+             "充分条件　" + plan["enough_when"], "",
+             f"拟用图像 API　{plan['model']} · {plan['size']} · {plan['quality']}", "",
+             "拟用接口　" + " / ".join(plan["profiles"]), ""]
+    info = plan.get("field_plan") if plan["scope"] == "shared" else None
+    if info and info["action"] != "existing":
+        lines.append("是否同意新增上述分类，并按此方向准备材料？")
+    else:
+        lines.append("是否按此方向准备材料？")
+    return "\n".join(lines)
 
 
 def read_item(base, raw):
@@ -73,7 +118,7 @@ def prepare(path):
     packet = read_json(path)
     require(packet, "direction", "direction_approval", "brief", "prompt", "coverage")
     base = path.parent
-    plan, plan_id, (mode, restrictions) = direction(base / packet["direction"])
+    plan, plan_id, (mode, restrictions) = direction(base / packet["direction"], approved_packet=True)
     if packet["direction_approval"] != plan_id:
         raise ValueError("Review the current direction with the user before selecting inputs")
     if packet.get("blocking_gaps") != []:
@@ -84,7 +129,7 @@ def prepare(path):
     if not prompt.strip() or not brief.strip():
         raise ValueError("Brief and prompt must contain text")
     lines = [f"# {plan['figure_id']} · {plan['family']}", "", plan["goal"], "",
-             "## 已确认的方向", "",
+             "## 已确认的方向", "", *field_lines(plan),
              "资料范围　" + mode, "", "补充计划　" + str(plan.get("library_gaps", "仅限冻结清单")), "", "任务依据　" + plan["evidence"], "",
              "参考图　" + plan["reference_plan"], "", "素材　" + plan["asset_plan"], "",
              "充分条件　" + plan["enough_when"], "",
@@ -166,8 +211,19 @@ def main():
     args = parser.parse_args()
     try:
         if args.direction:
-            plan, plan_id, _ = direction(args.direction)
-            print(json.dumps(dict(direction_id=plan_id, direction=plan), ensure_ascii=False, indent=2))
+            plan, plan_id, (scope, rules) = direction(args.direction)
+            proposal = rules.get("field_proposal") if scope == "shared" else None
+            preview = direction_review(plan, proposal)
+            result = dict(direction_id=plan_id, direction=plan, field_review=preview)
+            if proposal:
+                result["field_plan_id"] = proposal["field_plan_id"]
+            if args.preview:
+                if args.preview.suffix.lower() != ".md":
+                    parser.error("Use a fresh --preview .md path for the direction")
+                with args.preview.open("x", encoding="utf-8") as out:
+                    out.write(preview)
+                result["preview"] = str(args.preview)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
             return
         if not args.preview or args.preview.suffix.lower() != ".md":
             parser.error("Provide a fresh --preview .md path to show the actual inputs")

@@ -1,5 +1,24 @@
 {
   "scope": "shared",
+  "field_plan": {
+    "action": "existing",
+    "field": "生态环境",
+    "field_group": "地理",
+    "reason": "比较街区气温的日变化，研究局地气候。站点是数据来源。",
+    "searched_fields": [
+      "生态环境",
+      "地理观测",
+      "图表设计"
+    ],
+    "tags": [
+      "街区温度",
+      "地面测站",
+      "逐时观测"
+    ],
+    "borrow_fields": [
+      "图表设计"
+    ]
+  },
   "library_search": "search.json",
   "search_checksum": "替换为 search.json 的 checksum",
   "library_gaps": "列明已有资料、未覆盖的需求和计划新增的条目。已有材料足够时写无需新增。",
