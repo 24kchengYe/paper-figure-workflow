@@ -10,6 +10,12 @@ Each project selects from one shared local catalogue. Benchmarks retrieve only f
 
 提交前，先用原文检查清单有没有漏项，再用[本地检查器](scripts/check_content.py)核对来源、摘录和必留指令。看图后再查实际渲染。旧图不受影响。旧请求再次提交须另存新版，按[两次确认](references/preparation.md)补齐清单。只写提示词时可单独检查，全程离线。
 
+## 如何保留构图自由
+
+先固定主图要回答的问题。精确公式、限定词和关键关系必须可读，配色、位置和图标可由模型选择。修订时沿用已经认可的视觉风格。详细例子留在图注或正文，除非读者必须在图上看到它们。
+
+[内容清单](references/content-provenance.md)保存完整依据。`prompt_span` 指向实际发送的短句，`readback` 记录只看成图就能回答的问题。出图后按问题读图，再放大核对符号和连线。旧清单仍可校验。
+
 ## 领域归属
 
 先查大领域、研究领域及定义。已有领域优先复用，缺材料就补库。研究方向更细时用标签。借用其他领域的图和素材，保留原归属。

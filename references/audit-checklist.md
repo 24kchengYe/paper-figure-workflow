@@ -13,6 +13,10 @@ Record these fields before judging
 - judge type: deterministic check, VLM judge, human judge, or pairwise panel
 - whether the output was inspected at target size
 
+## First read at publication width
+
+Hide the caption, prompt and version. State the main scientific question the image appears to answer. Identify the visual focus. Answer the ledger’s readback questions and point to specific marks, labels or paths. If the evidence exists only in the prompt or caption, mark it missing from the image. Trace every branch from its source, inspect mathematical signs at full size and recheck the smaller rendering. For revisions state what became harder to read or disappeared. Preserve the original comparison criteria.
+
 ## 1. Content fidelity
 
 Before generation, read from the task to the [ledger](content-provenance.md) and from the ledger to the prompt. Check missing entries, incompatible statements and unsupported additions even when the local checker passes. For each rendered panel, use the same IDs and record correct, missing, wrong, unreadable or unverifiable. Identify whether the omission began in selection, writing or image generation. Keep visual preference separate.

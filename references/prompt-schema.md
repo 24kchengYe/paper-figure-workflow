@@ -6,10 +6,14 @@ Write one self-contained request for each figure. Keep exact scientific content 
 
 Keep `figure_brief.md`, [content_ledger.json](content-provenance.md), `ordered_inputs.json` and `prompt_vN.txt` together for image generation. For a prompt-only review keep the ledger, its local sources and the prompt. Describe attachments only if they will actually be used.
 
-## Required sections
+## Compose the request
+
+Write for the image model. Keep evidence excerpts, long derivations, audit questions and local tracking metadata in the working files. A detailed brief can yield a short prompt. Preserve the approved aesthetic language and reference roles during revisions. State the main visual focus, exact expressions and reader-critical relationships. Allow the model to choose among valid layouts.
+
+## Checklist for the author
 
 1. **Purpose**
-   - exact title
+   - exact title when required
    - one-sentence message
    - intended reader
 
@@ -18,19 +22,18 @@ Keep `figure_brief.md`, [content_ledger.json](content-provenance.md), `ordered_i
    - background and margin rule
    - palette and line treatment
    - typography and language
-   - forbidden decoration
+   - exclude only distracting or prohibited decoration. Keep useful reference icons available
 
 3. **Structure by figure family**
    - use only applicable fields. For classification specify grouping and levels. For plots specify value-to-mark mapping, units, denominators, scales and annotation coordinates. For maps specify extent, alignment, layers and legend. For processes include
-   - reading direction
-   - panels and their order
-   - each node label
-   - each arrow written as `origin -> action -> destination`
+   - specify order only where it matters to the reader
+   - give short node labels and make each critical endpoint unambiguous
+   - reserve geometry for relationships that depend on it. A bypass must avoid the write operation. It may run on either side
    - parallel, selected, frozen, optional, and evaluation-only regions
 
 4. **Exact content**
    - formulas, units, symbols, counts, and capitalization
-   - put the complete instruction for each exact or meaning item at its intended location
+   - include the concise prompt span of each required item. Keep the exact symbols and conditions intact
    - specify visible text, geometric constraints and facts to omit separately
    - check signs, indices, scope, units, denominators, failure paths and optional branches as appropriate
    - keep provenance, derivations used only for verification and local IDs in the ledger
@@ -43,7 +46,7 @@ Keep `figure_brief.md`, [content_ledger.json](content-provenance.md), `ordered_i
 
 6. **Post-processing**
    - which elements need verification or a separate optional precision repair
-   - output filenames and formats
+   - keep filenames and operational checks in the local record
 
 ## Reference roles
 

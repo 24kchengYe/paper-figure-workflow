@@ -51,7 +51,7 @@ python scripts/prepare_figure.py --direction "$job\direction.json" --preview "$j
 - `inputs` 是本轮实际选用的条目。角色为 `structure`、`style`、`asset` 或 `content`。前两种至少有一种，还要有独立的素材。上传图片按实际次序从 1 排列。仅本地使用填 `order: null` 并说明 `local_use`。如全部保留本地，另填 `local_only_reason`，将可用信息转写进提示词，并清楚告诉用户没有发送图片。传图用 PNG、JPEG 或 WebP。本地可保留 PDF、SVG 和代码。
 - `coverage` 写清选材怎样满足第一步约定。将影响读图结论的问题写进 `blocking_gaps`，补齐或和用户明确缩小任务后方可置空。可选偏好写进 `optional_notes`。简报和提示词为非空文本。检查提示词本身是否含有不应外发的数据。
 
-按原文逐项检查清单，把全部必留指令写入对应分图的提示词。可先单独运行 `check_content.py`。旧输入包如需再次提交，另存新版本，补上 `content_ledger` 路径并重做受影响的确认。保留旧稿和回执。只读旧稿不用迁移。
+按原文逐项检查清单。用 [prompt_span 和 readback](content-provenance.md) 记录发给模型的短句和成图核验问题。旧清单未填短句时仍核对完整指令。可先单独运行 `check_content.py`。旧输入包如需再次提交，另存新版本，补上 `content_ledger` 路径并重做受影响的确认。保留旧稿和回执。只读旧稿不用迁移。
 
 ### 第二次，展示实物，确认是否足够
 
@@ -59,7 +59,7 @@ python scripts/prepare_figure.py --direction "$job\direction.json" --preview "$j
 python scripts/prepare_figure.py --packet "$job\ordered_inputs.json" --preview "$job\review-v1.md"
 ```
 
-实际打开并核对预览。先给用户看必留信息、依据、可省内容和待核项。检查器发现来源变化、引文不符或指令遗漏会停止提交。把代表图与素材嵌入对话，提供可点击的完整清单和提示词链接。说明哪些发送、哪些只在本地使用、还存在哪些可选缺口。不要只报数量或要求用户自行读 JSON。可以这样问。
+实际打开并核对预览。先给用户看必留信息、依据、可省内容和待核项。说明画面主体、实际发送的短句、留给模型的选择和移到图注的内容。检查器发现来源变化、引文不符或指令遗漏会停止提交。把代表图与素材嵌入对话，提供可点击的完整清单和提示词链接。说明哪些发送、哪些只在本地使用、还存在哪些可选缺口。不要只报数量或要求用户自行读 JSON。可以这样问。
 
 > 图 R1 负责共享坐标的版式，A1 展示缺测断线，A2 在本地核对刻度。API 将收到 R1、A1 和这份提示词。关键条件已有依据，备选方案是加强黑白打印时的分组差异。这些够用了吗？可以确认出图，指定替换或补充材料，也可以改方向。
 

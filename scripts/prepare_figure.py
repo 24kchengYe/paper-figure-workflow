@@ -131,14 +131,21 @@ def content_review(base, packet, prompt, plan, mode, restrictions):
         raise ValueError("Check content_ledger: " + " / ".join(report["issues"]))
     lines = ["## 读图问题", "", ledger["question"], "",
              f"[查看来源及内容清单]({link(path.resolve())})", "",
-             f"必留指令已写入 {report['covered']} / {report['total']}。请另核对原文是否还有漏项或矛盾。", ""]
+             f"提示词中已定位 {report['covered']} / {report['total']} 项必留内容的对应原句。"
+             "请对照原文检查语义、漏项和矛盾，出图后再独立核验成图。", ""]
     levels = dict(exact="精确保留", meaning="保留含义", optional="可省略", design="画法选择")
     for item, row in zip(ledger["items"], report["items"]):
         where = f"提示词第 {row['prompt_line']} 行" if row["prompt_line"] else "未逐字写入"
         if row["status"] in ("missing", "needs_review"):
             where += " · 来源待核"
-        lines += [f"- {levels[row['level']]} · {row['id']} · {where}",
-                  "  " + item["instruction"], "  " + item["reason"], ""]
+        lines.append(f"- {levels[row['level']]} · {row['id']} · {where}")
+        if "prompt_span" in item:
+            lines.append("  - 提示词原句　" + item["prompt_span"])
+        if row["level"] == "exact":
+            lines.append("  - 逐字保留　" + item["value"])
+        if "readback" in item:
+            lines.append("  - 成图核对　" + item["readback"])
+        lines += ["  - 完整要求　" + item["instruction"], "  - 理由　" + item["reason"], ""]
     proof = {k: report[k] for k in ("ledger_sha256", "source_sha256", "covered", "total")}
     return lines, proof
 

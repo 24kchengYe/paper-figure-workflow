@@ -28,11 +28,11 @@ def find_at(source, quote, line=None):
     return line if start <= pos <= start + len(chunks[line - 1]) else None
 
 
-def contains(s, value):
+def token_match(s, value):
     # Reject a number or label embedded in a larger alphanumeric token.
     prefix = r"(?<![a-zA-Z0-9])" if re.match(r"[a-zA-Z0-9]", value) else ""
     suffix = r"(?![a-zA-Z0-9])" if re.search(r"[a-zA-Z0-9]$", value) else ""
-    return bool(re.search(prefix + re.escape(value) + suffix, s))
+    return re.search(prefix + re.escape(value) + suffix, s)
 
 
 def inspect(ledger_path, prompt, guard=None):
@@ -87,11 +87,20 @@ def inspect(ledger_path, prompt, guard=None):
             raise ValueError(f"{key}: provide instruction and reason")
         instruction = lines(item["instruction"])
         required = level in ("exact", "meaning")
-        line = find_at(prompt, instruction)
-        if required and not contains(prompt, instruction):
-            line = None
-        if required and line is None:
-            issues.append(f"{key}: required instruction absent or changed")
+        compact = "prompt_span" in item
+        if compact and (not required or not text(item["prompt_span"])):
+            raise ValueError(f"{key}: prompt_span needs non-empty text on an exact or meaning item")
+        if (compact or "readback" in item) and not text(item.get("readback")):
+            raise ValueError(f"{key}: provide non-empty readback text for checking the finished figure")
+        field = "prompt_span" if compact else "instruction"
+        span = lines(item[field])
+        if required:
+            match = token_match(prompt, span)
+            line = prompt.count("\n", 0, match.start()) + 1 if match else None
+            if line is None:
+                issues.append(f"{key}: required {field} absent or changed")
+        else:
+            line = find_at(prompt, instruction)
         refs = item.get("evidence", [])
         if not isinstance(refs, list):
             raise ValueError(f"{key}: evidence must be an array")
@@ -118,9 +127,12 @@ def inspect(ledger_path, prompt, guard=None):
                 issues.append(f"{key}: missing exact value")
             else:
                 value = lines(item["value"])
-                if not contains(instruction, value):
+                if not token_match(instruction, value):
                     issues.append(f"{key}: exact value missing from instruction")
-                if status == "verified" and not any(contains(q, value) for q in quotes):
+                if compact and not token_match(span, value):
+                    issues.append(f"{key}: exact value missing from prompt_span")
+                    line = None
+                if status == "verified" and not any(token_match(q, value) for q in quotes):
                     issues.append(f"{key}: exact value missing from quoted evidence")
         rows.append(dict(id=key, level=level, status=status, required=required,
                          prompt_line=line, evidence_lines=hits))
