@@ -20,24 +20,22 @@ Use the applicable sections after confirming direction. A quantitative brief spe
 | output |  |  |  |
 | comparison or evaluation |  |  |  |
 
-## Wireframe
+## Correspondence across views
 
-- reading direction
-- panel list and order
-- parallel areas
-- selected or branch-local components
-- frozen or optional components
-- evaluation-only components
+Use when a comparison or repeated object matters. Group objects governed by the same rule. Distinguish a detail or subset from a new population.
 
-### Edge list
+| views or stages | object or set and matching cue | fixed count, roles or key | allowed changes and condition | evidence |
+|---|---|---|---|---|
+|  |  |  |  |  |
 
-Write one line per edge.
+For changes in membership, identify the incoming and outgoing members. For plots or maps, specify the shared scale or extent and what varies.
 
-`origin -> action -> destination`
+## Relationships
 
-### Forbidden edges
-
-List every path that would make the figure scientifically misleading. Include accidental serial readings between parallel alternatives.
+- Specify panel order or spatial constraints only where required.
+- For groups, record parent, eligible members, overlap and exclusions.
+- For flows, record each directed edge as `source → recipient | action or condition | indices if any`. Distinguish parallel, optional, frozen and evaluation-only components where applicable.
+- Trace each outcome as `start → required stops → end or return point`. Record any shortcut, crossed branch or implied sequence that would change the meaning.
 
 ## Exact layer
 
@@ -57,7 +55,8 @@ List every path that would make the figure scientifically misleading. Include ac
 
 ## Acceptance
 
-- topology passes
+- correspondence, allowed changes and legend agree across views
+- each required relation or path is visible and no unsupported path is implied
 - exact layer passes
 - target-size preview passes
 - unresolved items

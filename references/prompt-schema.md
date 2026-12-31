@@ -8,56 +8,36 @@ Keep `figure_brief.md`, [content_ledger.json](content-provenance.md), `ordered_i
 
 ## Compose the request
 
-Write for the image model. Keep evidence excerpts, long derivations, audit questions and local tracking metadata in the working files. A detailed brief can yield a short prompt. Preserve the approved aesthetic language and reference roles during revisions. State the main visual focus, exact expressions and reader-critical relationships. Allow the model to choose among valid layouts.
+Use the shortest wording that still rules out a plausible wrong reading. Preserve the approved aesthetic, focal subject and attachment roles on revisions. Omit unused lines from this template. Adapt the language to the task. Distinguish text to display from instructions to draw.
 
-## Checklist for the author
+```text
+Show [subject and main relationship] for [reader and format].
+Across [views], keep [invariants and matching cues]. Allow [changes] under [condition].
+Connect [source] → [required intermediate] → [destination] when [condition]. Otherwise [outcome]. Exclude [specific misleading shortcut].
+Display [exact labels, defining expression, conditions, units or legend] with [the object they describe].
+Use [approved visual direction and actual attachment roles]. Choose the clearest composition.
+```
 
-1. **Purpose**
-   - exact title when required
-   - one-sentence message
-   - intended reader
+## Adapt to the science
 
-2. **Canvas and style**
-   - aspect ratio and target dimensions
-   - background and margin rule
-   - palette and line treatment
-   - typography and language
-   - exclude only distracting or prohibited decoration. Keep useful reference icons available
+- **Repeated objects.** Specify which views show the same set, a subset or a detail. Give a compact correspondence rule and distinguish identity from changing state. Include counts when meaningful and any permitted additions, losses, splits or merges. For a schematic, choose a small traceable set if needed. Choose markers freely unless specified, then reuse them consistently. Define the shared key once. Keep identity cues distinct from changing values or emphasis.
+- **Mechanisms and workflows.** For a directed interaction give the sender, receiver and any weight's index convention from the source. Distinguish within-state interaction from progression across states. Attach a defining formula to its variables with the correct signs, indices and domain. Name each decision, optional route, failure outcome, return target or supervision target that affects interpretation. Specify the required stops along a path. Exclude only plausible false routes.
+- **Classification and comparison.** Replace the path line with parent, eligible members, overlap or exclusion and comparison basis. Distinguish membership from sequence.
+- **Charts and maps.** Specify the value-to-mark or feature-to-layer mapping. Keep necessary units, denominators, scales, extents, registration and legend meanings. State which dimension varies. Distinguish missing data from absence. Use verified geometry for measured positions.
 
-3. **Structure by figure family**
-   - use only applicable fields. For classification specify grouping and levels. For plots specify value-to-mark mapping, units, denominators, scales and annotation coordinates. For maps specify extent, alignment, layers and legend. For processes include
-   - specify order only where it matters to the reader
-   - give short node labels and make each critical endpoint unambiguous
-   - reserve geometry for relationships that depend on it. A bypass must avoid the write operation. It may run on either side
-   - parallel, selected, frozen, optional, and evaluation-only regions
+## Before review
 
-4. **Exact content**
-   - formulas, units, symbols, counts, and capitalization
-   - include the concise prompt span of each required item. Keep the exact symbols and conditions intact
-   - specify visible text, geometric constraints and facts to omit separately
-   - check signs, indices, scope, units, denominators, failure paths and optional branches as appropriate
-   - keep provenance, derivations used only for verification and local IDs in the ledger
-
-5. **Negative constraints**
-   - unsupported paths
-   - invented numbers or claims
-   - duplicated nodes
-   - clipping, watermark, shadow, gradient, and stray text
-
-6. **Post-processing**
-   - which elements need verification or a separate optional precision repair
-   - keep filenames and operational checks in the local record
+1. Reconstruct the path or comparison from the request alone and check each [ledger span](content-provenance.md) against the source. Preserve who or what the condition applies to. A check on each item need not gate the whole batch. Keep optional changes optional.
+2. Cut repeated explanations where a formula, arrow or legend already carries the distinction. Keep size, language, legibility and approved style. Drop instructions fixing positions, columns, shapes, colors or routing unless they carry meaning or the user requested them. Leave the remaining composition to the model.
 
 ## Reference roles
 
 Use explicit role labels in the prompt and input manifest.
 
-- `structure` controls topology or panel arrangement
+- `structure` guides panel arrangement or how to show relationships verified for this task
 - `style` controls palette, line weight, spacing, and typography
 - `asset` supplies a task-specific object, plot component, sample or local validation rule
 - `content` supplies exact wording or formulas
 - put prohibited transfers in each item’s `exclude` field. Do not attach rejected files
 
-## Prompt hygiene
-
-Use short labels and explicit endpoints. Do not hide a topology correction inside a style adjective. Do not paste a historical prompt unless every node and edge has been revalidated against the new source. State when a reference image affects style only.
+Keep excerpts, long derivations, local IDs, audit questions and repair plans outside the prompt. Revalidate any reused instruction against the current evidence. State when a reference image affects style only.

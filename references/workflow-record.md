@@ -31,8 +31,9 @@ Use this template beside a figure when the work must be reproducible or handed o
 - reading direction
 - diagram family
 - required nodes and labels
-- arrow list with origin, action, and destination
-- prohibited paths
+- repeated objects, matching cues, stable roles and legend, permitted changes and their conditions
+- relations with endpoints, direction, indices and scope where applicable
+- required paths through each decision and prohibited shortcuts
 - exact formulas and units
 - assumptions
 
@@ -66,7 +67,9 @@ Store `ordered_inputs.json` with order, role, borrow, exclude, and SHA-256 for e
 
 ## Visual audit
 
-| location | actual reading | required reading | minimal repair | layer | status |
+Use [the audit checklist](audit-checklist.md) and the original ledger IDs. For repeated objects record observed matches and changes. For paths record the stops actually reached and any extra route.
+
+| ledger ID and location | actual reading | required reading | minimal repair | layer | status |
 |---|---|---|---|---|---|
 |  |  |  |  | prompt / asset / source / layout |  |
 

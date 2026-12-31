@@ -33,17 +33,14 @@ For a generated draft, record unsupported-content flags even when the rest of th
 
 ## 2. Topology and structural relations
 
-List the required and forbidden relations before inspection.
+List the required and forbidden relations before inspection. Use checks that match the task.
 
-- required node coverage
-- required-edge precision, recall, and F1
-- arrow direction and endpoint accuracy
-- path or reachability checks when the task has information flow
-- parallel alternatives remain parallel
-- no forbidden feedback loop, branch merge, or hidden-stage leakage
-- selectors, updates, optional paths, and evaluation-only paths stay inside their allowed branch
+- **Across views.** Count the depicted objects in each view, separating insets and subsets. Match individual identities, then check each role and legend meaning. Equal totals cannot establish identity. Compare actual changes with allowed changes. Trace each addition, loss, split or merge to its condition and participants. Mark an ambiguous match as unverifiable.
+- **Directed edges.** Read the tail, arrowhead and label together. Compare the sender and receiver to the source's index convention, including time or stage. Verify the target of any supervision, update or feedback. Check both missing and extra arrows.
+- **Complete routes.** Follow each branch from entry through every required stop to its exit or return point. Test the condition both ways where applicable. Look for an extra route that bypasses a gate, joins independent alternatives, or turns optional or evaluation-only work into a required stage. A correct main path can coexist with a false shortcut.
+- **Other relations.** For hierarchies, verify parentage, eligible subsets and overlaps. For comparisons, check shared scales, keys and scope. On spatial figures compare registered features, extent and missing coverage with the source geometry.
 
-For charts without graph edges, record `not_applicable` and use the chart-structure checks in Section 6.
+Record node coverage, edge precision/recall/F1 and path checks where applicable. For figures without graph edges mark edge checks `not_applicable`. Use Section 6 for charts. Follow the frozen protocol for scored benchmarks and keep any additional observations separate.
 
 ## 3. Communication effectiveness
 
