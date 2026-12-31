@@ -1,4 +1,4 @@
 interface:
   display_name: "Default Scientific Figure Workflow"
   short_description: "科研绘图先查领域定义，确认归属和补库方向，再核对实际输入"
-  default_prompt: "用 $paper-figure-workflow 准备科研配图，先查领域和资料，确认归属及补充方向，再确认选图、素材和提示词后按授权调用图像 API。"
+  default_prompt: "用 $paper-figure-workflow 准备科研配图，先查领域和资料，确认归属及补充方向。按读图问题核对原文和必留内容，再确认选图、素材和提示词后按授权调用图像 API。"

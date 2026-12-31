@@ -29,6 +29,14 @@ class Preparation(unittest.TestCase):
             "axis.png": png("red"),
             "checks.txt": b"Check units locally",
         }
+        self.files["task.txt"] = b"Both stations use shared axes."
+        self.ledger = dict(
+            family="chart", question="Can the values be compared?",
+            sources={"T": dict(path="task.txt", sha256=prep.digest(self.files["task.txt"]))},
+            items=[dict(id="axes", level="exact", value="shared axes", status="verified",
+                        reason="Avoid a misleading comparison", instruction="Use shared axes",
+                        evidence=[dict(source="T", quote="use shared axes.")])])
+        self.files["ledger.json"] = json.dumps(self.ledger).encode()
         self.result = png("green")
         self.plan = dict(
             figure_id="sensors-v1", family="line chart", goal="Compare stations",
@@ -46,7 +54,7 @@ class Preparation(unittest.TestCase):
         ]
         self.packet = dict(
             direction="direction.json", direction_approval=prep.token(self.plan),
-            brief="brief.md", prompt="prompt.txt", coverage="Units and axes checked",
+            brief="brief.md", prompt="prompt.txt", content_ledger="ledger.json", coverage="Units and axes checked",
             blocking_gaps=[], inputs=self.items,
         )
         stack = ExitStack()
@@ -253,9 +261,34 @@ class Preparation(unittest.TestCase):
                                source="Table", borrow="Units", exclude="Values", local_use="Verify"))
         review = self.prepare()[1]["review_id"]
         for name in ("prompt.txt", "brief.md", "reference.png", "axis.png", "checks.txt"):
-            changed = self.result if name.endswith(".png") else b"Modified"
+            changed = self.result if name.endswith(".png") else self.files[name] + b" Modified"
             with self.subTest(name=name), patch.dict(self.files, {name: changed}):
                 self.assertIn("Review ID mismatch", self.rejected("--approved-review", review))
+
+    def test_prompt_omission_stops_before_api(self):
+        self.files["prompt.txt"] = b"Use separate axes"
+        self.assertIn("required instruction", self.rejected("--approved-review", "old"))
+
+    def test_old_packet_needs_a_ledger(self):
+        self.packet.pop("content_ledger")
+        self.assertIn("content_ledger", self.rejected("--approved-review", "old"))
+
+    def test_change_source_or_ledger_invalidates_review(self):
+        _, proof, _, _, preview = self.prepare()
+        self.assertIn("提示词第 1 行", preview)
+        self.assertEqual(proof["content_check"]["total"], 1)
+        self.files["task.txt"] += b" Same units."
+        self.assertIn("SHA256 mismatch", self.rejected("--approved-review", proof["review_id"]))
+        self.ledger["sources"]["T"]["sha256"] = prep.digest(self.files["task.txt"])
+        self.files["ledger.json"] = json.dumps(self.ledger).encode()
+        self.assertIn("Review ID mismatch", self.rejected("--approved-review", proof["review_id"]))
+
+    def test_benchmark_separates_task_and_reference_hashes(self):
+        self.scope.return_value = ("benchmark", {prep.digest(v) for v in self.files.values()})
+        self.assertIn("task_sha256", self.rejected("--approved-review", "old"))
+        self.plan["task_sha256"] = [prep.digest(self.files["task.txt"])]
+        self.packet["direction_approval"] = prep.token(self.plan)
+        self.assertEqual(self.prepare()[1]["content_check"]["covered"], 1)
 
     def test_reviewed_edit_preserves_order_and_receipt(self):
         _, text = self.cli(prep, "--direction", "direction.json")

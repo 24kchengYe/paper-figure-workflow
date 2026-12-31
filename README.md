@@ -4,6 +4,12 @@
 
 Each project selects from one shared local catalogue. Benchmarks retrieve only from their own frozen allowlists. Confirm the direction before collection, then review actual materials before API generation. Preserve the audited generated main image and use SVG/HTML as an optional precision backup.
 
+## 一张图必须保留什么
+
+先写出读者看图后应能回答的问题。画扩散机制时，能量定义、相邻步约束和作用对象可能直接决定答案。画在线记忆流程时，要说清失败后能否写入。画统计图时，要核对分母、刻度和数据位置。用[内容清单](references/content-provenance.md)区分精确保留、保留含义、可省略和画法选择。
+
+提交前，先用原文检查清单有没有漏项，再用[本地检查器](scripts/check_content.py)核对来源、摘录和必留指令。看图后再查实际渲染。旧图不受影响。旧请求再次提交须另存新版，按[两次确认](references/preparation.md)补齐清单。只写提示词时可单独检查，全程离线。
+
 ## 领域归属
 
 先查大领域、研究领域及定义。已有领域优先复用，缺材料就补库。研究方向更细时用标签。借用其他领域的图和素材，保留原归属。
@@ -66,9 +72,9 @@ The main skill specification is [SKILL.md](SKILL.md).
 research task
   → query the local catalogue or the dedicated benchmark allowlist
   → user confirms direction, gaps and sufficiency criteria
+  → select required content from task evidence by reader question
   → reuse relevant references and assets, fill approved gaps
-  → source-locked content ledger
-  → ordered references and prompt
+  → ordered references, complete prompt and local content check
   → user reviews and confirms the actual inputs
   → image API generation
   → visual audit and targeted repairs as needed

@@ -4,7 +4,7 @@ Write one self-contained request for each figure. Keep exact scientific content 
 
 ## Required files
 
-Keep `figure_brief.md`, `ordered_inputs.json`, and `prompt_vN.txt` together. The prompt is incomplete when the input order and roles are missing.
+Keep `figure_brief.md`, [content_ledger.json](content-provenance.md), `ordered_inputs.json` and `prompt_vN.txt` together for image generation. For a prompt-only review keep the ledger, its local sources and the prompt. Describe attachments only if they will actually be used.
 
 ## Required sections
 
@@ -30,7 +30,10 @@ Keep `figure_brief.md`, `ordered_inputs.json`, and `prompt_vN.txt` together. The
 
 4. **Exact content**
    - formulas, units, symbols, counts, and capitalization
-   - text that must be typeset after generation
+   - put the complete instruction for each exact or meaning item at its intended location
+   - specify visible text, geometric constraints and facts to omit separately
+   - check signs, indices, scope, units, denominators, failure paths and optional branches as appropriate
+   - keep provenance, derivations used only for verification and local IDs in the ledger
 
 5. **Negative constraints**
    - unsupported paths

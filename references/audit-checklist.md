@@ -15,6 +15,8 @@ Record these fields before judging
 
 ## 1. Content fidelity
 
+Before generation, read from the task to the [ledger](content-provenance.md) and from the ledger to the prompt. Check missing entries, incompatible statements and unsupported additions even when the local checker passes. For each rendered panel, use the same IDs and record correct, missing, wrong, unreadable or unverifiable. Identify whether the omission began in selection, writing or image generation. Keep visual preference separate.
+
 Use the source ledger as the authority. Report both a numerator and denominator.
 
 - required label coverage = exact required labels present / required labels

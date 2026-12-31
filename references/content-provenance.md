@@ -1,19 +1,64 @@
-# Source-locked content extraction
+# 按读图问题保留科学内容
 
-Use this reference whenever a figure contains formulas, numerical values, named datasets, counts, units, or claims that must be exact.
+先写出读者看完图应能回答的问题。每个分图单独判断。假设删去某条信息，答案会错、变得含糊或缺少用户点名的内容，就把它列为必留。先读任务和原始证据，写完内容清单再看外部画法。参考图负责构图，素材负责表达，二者都不能补充本题事实。
 
-## Required ledger
+## 按图型找证据
 
-Create `content_ledger.json` or an equivalent table with one row per exact item. Record `item_id`, `item_type`, `verbatim_text`, `normalized_text`, `source_path`, `source_locator`, `source_sha256`, and `status`.
+| 读图任务 | 必查内容 | 常见误读 |
+|---|---|---|
+| 算法、机制 | 变量如何改变，约束作用于谁，谁受到监督，定义和更新条件在哪里 | 用损失名称替代核心公式，把约束画成新阶段 |
+| 流程、架构 | 输入、决策条件、成功和失败去向、读写状态、循环边界、并行依赖 | 失败也更新，备选流程被串联 |
+| 分类、比较 | 层级、各组成员、并列或重叠、复合术语、对照条件 | 为了对称删去一项、暗示互斥或先后 |
+| 装置、对象 | 可辨身份、组件方位、连接端口、尺寸及单位 | 借来的图元改变结构 |
+| 统计图 | 数据版本、统计口径、单位、分母、几何位置、顺序、缺测、图例映射 | 标签正确但位置或比例错误 |
+| 地图、时序 | 时间顺序、范围、坐标、比例尺、同一分级、空间对应 | 对比图改变范围或颜色含义 |
+| 混合图、摘要 | 各分图的上述内容、共享标识、跨图对应、结论边界 | 把相关写成因果，拼接不同样本 |
 
-- `verified` means the item was transcribed from the source and checked against the source a second time.
-- `needs_review` means the source is ambiguous, incomplete, or the OCR/transcription is uncertain.
-- `missing` means the source does not provide the item.
+**公式怎么选。** 查完整正文、符号定义和有关的表格、图注、附录。先找直接解释问题的方程，再追踪它引用的定义。只给开头若干字、只抄标签或只写公式编号都会丢信息。解释数学机制时，保留决定行为的式子、约束方向、下标、适用条件，写明在图中放哪里、作用于什么。概览可只保留算法关系，将推导移至正文。只有名称可核时保留名称和有据的关系，禁止猜公式。必须给出但来源不全时，列出具体缺口并暂停该项。缺失不算已覆盖。
 
-Keep formulas in their source notation before any display normalization. Keep units and decimal precision. For labels, distinguish a required label from a stylistic paraphrase.
+**定量图怎么选。** 复算源数据，把影响读数的几何关系和核对数写进指令。区分必须显示的文字、用于定位的数值和仅供本地核验的数据。原文含混时注明采用的解释；改变分母或结论的歧义要澄清。生成后的读数必须再查。
 
-## Hard boundary
+## 定稿前从两个方向查漏
 
-Never infer a formula, number, metric, dataset, or causal claim from a reference image's visual appearance. Reference figures can supply visual grammar and object vocabulary. They cannot supply new scientific content. If an exact item is `needs_review` or `missing`, use a visible placeholder, leave it out, or ask for the source. Do not silently complete it.
+1. 从任务里的每个动作、限定词、标签和原文的关键结论出发，逐项找清单中的位置。检查读者能否据图分辨不同解释。单独检查跨分支关系、首次状态、失败去向、训练信号及其作用对象。缺少原式时仍应交代有文献依据的作用。仅某些变体成立的关系必须注明范围，可用一条旁注或移到图注，不能嫁接到基础模型。
+2. 从版面反查每条信息。分清图中可见、只决定几何或关系、仅供复核三种用途。在成品尺寸给每个必留项找落点。缩到正文宽度后，保留回答问题所需的最小集合。只有解释该机制离不开的式子进主图，其余推导、实现变体和次级例子列为 optional，写清放在哪里。不要把原文每个术语都升为必留。先压次级内容再删装饰，仍放不下就拆图或说明取舍，禁止丢失点名内容。
+3. 明确区分任务指定、原文定义、数据推算、画法选择。把自选参数作为 design 记录。若它改变数值，derived 写明计算条件。含多个分图时，给每个分图写一个可回答的问题，复查跨图对应。最后从成稿提示词复述一次科学含义，与任务和证据逐项比对。
 
-The figure brief and prompt should link every exact item to its ledger id. The visual audit should report unresolved items separately from rendering defects.
+## 写入 content_ledger.json
+
+一次绘图一份清单，路径相对清单文件。下面是最小结构，示例中的哈希用实际文件字节计算。项目原有清单可转成此格式，保留原件。
+
+```json
+{
+  "family": "流程图",
+  "question": "什么时候可以提交？",
+  "sources": {"S": {"path": "task.txt", "sha256": "<64 hex>"}},
+  "items": [
+    {"id":"C1", "level":"meaning", "status":"verified",
+     "evidence":[{"source":"S","quote":"Submit only after approval."}],
+     "instruction":"Only the approved branch may lead to Submit.",
+     "reason":"未批准分支不能提交。"}
+  ]
+}
+```
+
+- 每项用独立的 `id`、中文 `reason` 和英文或任务语言的 `instruction`。按问题判断优先级。每个可独立出错的关系或数量单列。各项指令必须能直接用于生图。不要把清单 ID、文件路径、核查过程或引用文字误绘在图上。
+- `level=exact` 精确保留。加 `value` 字符串，写出公式原式、复合术语、关键量或单位等。`value` 必须逐字出现在该项 `instruction` 及原文摘录内，计算所得改用 derived。保留原始 LaTeX，JSON 中转义反斜杠。
+- `level=meaning` 保留含义。明确主语、方向、条件、对象、例外，检查转述是否准确。exact 和 meaning 均必留。将其 `instruction` 逐条完整放进最终提示词，可以直接组成自然段。不要同时放置相反指令。
+- `level=optional` 允许压缩。在 `reason` 写明省略、移到图注或仅供核对的理由。`level=design` 可自行决定版面和样式，用 `status=choice`。这两级不计入必留分母。禁止为了通过检查降低优先级。
+- `status=verified` 表示已对照源文。`evidence` 逐条引用 source 和连续原句 quote，换行只统一行尾。同一句多次出现可附起始行号 `line`（从 1 开始）。`derived` 除证据外写出可复算的 `derivation`。来源用本地 UTF-8 文本。PDF、表格或图像先导出查证过的文本并在来源条目的 `locator` 中注明原始版本、页码或单元格。只使用获准的事实材料。评测的答案图、打分依据和其派生材料均不得进入清单。
+- `status=missing` 或 `needs_review` 时说明缺项，指令描述如何处理，不能写入猜测值。必留项待核会拦截提交。可省略的缺项保留记录，禁止当已知事实使用。没有可信来源时先拿到任务文本，不能用提示词本身当证据。
+
+## 发送前复查
+
+```powershell
+python scripts/check_content.py --ledger "$job/content_ledger.json" --prompt "$job/prompt_v1.txt" --report "$job/content-check.json"
+```
+
+先按原文逆查清单是否漏项，再按清单逐项读最终提示词，特别检查否定、作用对象、互相冲突的指令和单位。脚本核对来源字节、摘录位置和必留指令在提示词中的逐字出现情况。数字计算、语义蕴含、未列入清单的漏项及成稿仍需独立核验。提示词覆盖率只统计清单中完整传递的必留指令，不能作为成图正确率。旧稿换了说法时另按含义对照，不能按新稿措辞给旧稿扣分。
+
+提交包写入 `"content_ledger": "content_ledger.json"`。第二次确认展示必留内容、待核问题、拟省略项、参考材料及提示词。清单和来源文件留在本地。变更后重新准备。仅审查或试写提示词可单独运行检查，不组装图像请求。
+
+## 出图后
+
+按清单原 ID 逐项对照实图和来源，将每项记为正确、缺失、错误、无法辨认或无法核验。检查小尺寸下的公式、提示词未授权的新增内容，以及源文有而清单遗漏的事实。先修正影响读图结论的错误，再比较视觉偏好。若空间不足，优先减少装饰、移动次要例子或拆分分图。保留原始图和修订记录。

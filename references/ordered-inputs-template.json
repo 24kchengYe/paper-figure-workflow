@@ -2,6 +2,7 @@
   "direction": "direction.json",
   "direction_approval": "替换为用户确认过的 direction_id",
   "brief": "figure_brief.md",
+  "content_ledger": "content_ledger.json",
   "prompt": "prompt_v1.txt",
   "coverage": "共享轴布局由 R1 支撑。A1 验证轴单位和缺测断点。简报记录逐时数据、时区和有效时段。",
   "blocking_gaps": [],

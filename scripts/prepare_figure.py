@@ -11,8 +11,9 @@ from urllib.parse import quote
 from PIL import Image
 
 if __package__:
-    from . import figure_library as library
+    from . import check_content, figure_library as library
 else:
+    import check_content
     import figure_library as library
 
 
@@ -113,6 +114,35 @@ def link(file):
     return quote(name if name.startswith("/") else "/" + name, safe="/:-._")
 
 
+def content_review(base, packet, prompt, plan, mode, restrictions):
+    require(packet, "content_ledger")
+    path = base / packet["content_ledger"]
+
+    def guard(file, checksum, src):
+        if mode == "benchmark":
+            allowed = plan.get("task_sha256")
+            if not isinstance(allowed, list) or checksum not in allowed:
+                raise ValueError("Benchmark source outside frozen allowlist of task_sha256")
+        else:
+            library.guard(restrictions, file, checksum, src.get("title", ""), src.get("locator", ""))
+
+    ledger, report = check_content.inspect(path, prompt, guard)
+    if not report["ok"]:
+        raise ValueError("Check content_ledger: " + " / ".join(report["issues"]))
+    lines = ["## 读图问题", "", ledger["question"], "",
+             f"[查看来源及内容清单]({link(path.resolve())})", "",
+             f"必留指令已写入 {report['covered']} / {report['total']}。请另核对原文是否还有漏项或矛盾。", ""]
+    levels = dict(exact="精确保留", meaning="保留含义", optional="可省略", design="画法选择")
+    for item, row in zip(ledger["items"], report["items"]):
+        where = f"提示词第 {row['prompt_line']} 行" if row["prompt_line"] else "未逐字写入"
+        if row["status"] in ("missing", "needs_review"):
+            where += " · 来源待核"
+        lines += [f"- {levels[row['level']]} · {row['id']} · {where}",
+                  "  " + item["instruction"], "  " + item["reason"], ""]
+    proof = {k: report[k] for k in ("ledger_sha256", "source_sha256", "covered", "total")}
+    return lines, proof
+
+
 def prepare(path):
     """Hash both the local evidence and the exact images to be sent, in order."""
     packet = read_json(path)
@@ -138,6 +168,8 @@ def prepare(path):
              f"[任务依据与简报]({link(brief_path)})　[完整提示词]({link(prompt_path)})", "",
              f"拟用图像 API　{plan['model']} · {plan['size']} · {plan['quality']}",
              "允许的接口　" + " / ".join(plan["profiles"]), ""]
+    preview, content = content_review(base, packet, prompt, plan, mode, restrictions)
+    lines.extend(preview)
     items = packet.get("inputs")
     if not isinstance(items, list) or not items:
         raise ValueError("Select actual references and assets")
@@ -194,7 +226,7 @@ def prepare(path):
     if not attachments:
         lines.extend(["全部文件仅本地使用　" + str(packet["local_only_reason"]), ""])
     proof = dict(direction_id=plan_id, packet_id=token(packet), brief_sha256=digest(brief),
-                 prompt_sha256=digest(raw_prompt), file_hashes=hashes)
+                 prompt_sha256=digest(raw_prompt), file_hashes=hashes, content_check=content)
     proof["review_id"] = token(proof)
     lines += ["## 本次提交", "",
               f"按列出的顺序发送 {len(attachments)} 张图片和已核对的提示词。其余文件留在本地。", "",
